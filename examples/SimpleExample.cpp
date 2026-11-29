@@ -13,9 +13,7 @@ int main() {
 		canvas.textOut(10_x+20_y,"AUUUU!!",255_g);
 		canvas.line(10_x+30_y,100_x+30_y,255_r);
 	});
-	window.onKeyDown([&](auto key) {
-		application.stop();
-	});
+	window.onKeyDown([&](auto key, auto modifiers) { application.stop(); });
 	window.onMouseDown([&](auto hits, auto point) {
 		application.stop();
 	});

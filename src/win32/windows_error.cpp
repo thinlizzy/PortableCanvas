@@ -11,19 +11,19 @@ std::string lastWindowsError() {
 	if( errorCode != NO_ERROR ) {
 		result.resize(1024);
 		int num = FormatMessageA(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,0,errorCode,
-				MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),&result[0],result.size(),0);
+				MAKELANGID(LANG_NEUTRAL,SUBLANG_DEFAULT),&result[0],result.size(),0);
 		result.resize(num);
 	}
 	return result;  // + std::tostring(errorCode) 
 }
 
 void logMessage(std::string_view source, UINT message, HWND hwnd, WPARAM wParam, LPARAM lParam) {
-	std::cerr << std::format("{}: {} hwnd {:08X} wParam {} lParam {}\n", source, windowsMessageToString(message), uintptr_t(hwnd), wParam, lParam);
+	std::cerr << std::format("{}: {} hwnd {:08X} wParam {} lParam {}\n",source,windowsMessageToString(message),uintptr_t(hwnd),wParam,lParam);
 }
 
 std::string windowsMessageToString(UINT message) {
 #define CK_MSG(id) case id: return #id
-	switch(message) {
+	switch( message ) {
 		CK_MSG(WM_CREATE);
 		CK_MSG(WM_DESTROY);
 		CK_MSG(WM_MOVE);

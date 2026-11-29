@@ -25,7 +25,7 @@ public:
 
 	void setText(std::string text) { parameters_.text = std::move(text); }
 	void setRect(Rect rect) override;
-	void paint(Canvas & canvas, Font const & font) const override;
+	void paintWith(Canvas & canvas, Font const & font) const override;
 };
 
 }

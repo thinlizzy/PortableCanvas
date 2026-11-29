@@ -26,13 +26,17 @@ void splitLongWord(std::vector<std::string> & lines, Font const & font,
 		current = std::move(candidate);
 		index = next;
 	}
-	if( ! current.empty() ) lines.push_back(std::move(current));
+	if( ! current.empty() ) {
+		lines.push_back(std::move(current));
+	}
 }
 
 void wrapLine(std::vector<std::string> & lines, Font const & font,
 	std::string_view line, int maxWidth) {
 	std::size_t index = 0;
-	while( index < line.size() && line[index] == ' ' ) ++index;
+	while( index < line.size() && line[index] == ' ' ) {
+		++index;
+	}
 	if( index == line.size() ) {
 		lines.emplace_back();
 		return;
@@ -41,7 +45,9 @@ void wrapLine(std::vector<std::string> & lines, Font const & font,
 	std::string current;
 	while( index < line.size() ) {
 		std::size_t wordEnd = index;
-		while( wordEnd < line.size() && line[wordEnd] != ' ' ) ++wordEnd;
+		while( wordEnd < line.size() && line[wordEnd] != ' ' ) {
+			++wordEnd;
+		}
 		std::string_view word = line.substr(index,wordEnd-index);
 
 		std::string candidate = current.empty() ? std::string(word) : current + " " + std::string(word);
@@ -61,9 +67,13 @@ void wrapLine(std::vector<std::string> & lines, Font const & font,
 		}
 
 		index = wordEnd;
-		while( index < line.size() && line[index] == ' ' ) ++index;
+		while( index < line.size() && line[index] == ' ' ) {
+			++index;
+		}
 	}
-	if( ! current.empty() ) lines.push_back(std::move(current));
+	if( ! current.empty() ) {
+		lines.push_back(std::move(current));
+	}
 }
 
 }
@@ -75,7 +85,9 @@ std::vector<std::string> wrapText(Font const & font, std::string_view text, int 
 	std::size_t start = 0;
 	while( start <= text.size() ) {
 		std::size_t end = text.find('\n',start);
-		if( end == std::string_view::npos ) end = text.size();
+		if( end == std::string_view::npos ) {
+			end = text.size();
+		}
 		wrapLine(lines,font,text.substr(start,end-start),maxWidth);
 		if( end == text.size() ) break;
 		start = end + 1;

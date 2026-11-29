@@ -1,17 +1,18 @@
 #ifndef PORTABLE_CANVAS_TEXT_FIELD_2026_11_24_H
 #define PORTABLE_CANVAS_TEXT_FIELD_2026_11_24_H
 
-#include <cstddef>
-#include <cstdint>
-#include <functional>
-#include <string>
-#include <utility>
+#include "Widget.h"
 #include "portablecanvas/Canvas.h"
 #include "portablecanvas/Color.h"
 #include "portablecanvas/Font.h"
 #include "portablecanvas/Rect.h"
 #include "portablecanvas/WindowEvents.h"
-#include "Widget.h"
+#include <cstddef>
+#include <cstdint>
+#include <functional>
+#include <optional>
+#include <string>
+#include <utility>
 
 namespace pc {
 
@@ -27,7 +28,7 @@ struct TextFieldParameters {
 	Color caretColor;
 };
 
-// a single-line edit box; the caret blinks while the panel's timer runs
+// a single-line edit box; the caret blinks while the window timer runs
 class TextField: public Widget {
 	TextFieldParameters parameters_;
 	std::function<void()> onEnter_;
@@ -46,12 +47,12 @@ public:
 	bool focusable() const override { return true; }
 	bool needsTimer() const override { return true; }
 	void setFocused(bool focused) override;
-	void onTimer() override;
+	std::optional<Rect> onTimer() override;
 
-	void paint(Canvas & canvas, Font const & font) const override;
-	void onMouseDown(MouseHits mouse, Point point) override;
-	void onKeyDown(Key key, KeyModifiers modifiers) override;
-	void onChar(std::uint32_t codePoint) override;
+	void paintWith(Canvas & canvas, Font const & font) const override;
+	std::optional<Rect> onMouseDown(MouseHits mouse, Point point) override;
+	std::optional<Rect> onKeyDown(Key key, KeyModifiers modifiers) override;
+	std::optional<Rect> onChar(std::uint32_t codePoint) override;
 };
 
 }

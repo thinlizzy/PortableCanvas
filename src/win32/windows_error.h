@@ -15,7 +15,11 @@ std::string windowsMessageToString(UINT message);
 
 }
 
-#define LOG_MESSAGE(source,message,hwnd,wParam,lParam) logMessage(source,message,hwnd,wParam,lParam)
+// only uncomment during debugging or agentic tests. comment back afterwards
+// #define LOG_MESSAGE(source,message,hwnd,wParam,lParam)
+// logMessage(source,message,hwnd,wParam,lParam)
+#define LOG_MESSAGE(source, message, hwnd, wParam, lParam)
 #define LOG_APP_MESSAGE(source,message,hwnd,wParam,lParam)
+#define LOG_PAINT(source, message, hwnd, wParam, lParam)
 
 #endif

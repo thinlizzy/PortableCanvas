@@ -21,7 +21,7 @@ void Label::setRect(Rect rect) {
 	Widget::setRect(rect);
 }
 
-void Label::paint(Canvas & canvas, Font const & font) const {
+void Label::paintWith(Canvas & canvas, Font const & font) const {
 	auto rect = this->rect();
 	auto lines = wrapText(font,parameters_.text,rect.rightBottom.x - rect.leftTop.x);
 	auto metrics = font.metrics();
@@ -32,5 +32,4 @@ void Label::paint(Canvas & canvas, Font const & font) const {
 		point.y += metrics.lineHeight;
 	}
 }
-
 }

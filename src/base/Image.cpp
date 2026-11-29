@@ -1,10 +1,9 @@
-#include "src/base/Image.h"
-#include "ImageImpl.h"
+#include "Image.h"
 #include <memory>
 
 namespace pc {
 
-Image::Image(std::unique_ptr<ImageImpl> impl):
+Image::Image(std::unique_ptr<ImageImplBase> impl):
 	impl(std::move(impl))
 {}
 

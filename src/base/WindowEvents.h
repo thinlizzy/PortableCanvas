@@ -39,6 +39,8 @@ using CharEvent = std::function<void(std::uint32_t)>;
 using MouseDownEvent = std::function<void(MouseHits,Point)>;
 using MouseMoveEvent = std::function<void(MouseHits,Point)>;
 using MouseUpEvent = std::function<void(MouseHits,Point)>;
+// positive lines scroll the content up (the wheel tilted away from the user)
+using MouseWheelEvent = std::function<void(int,Point)>;
 // return false to veto the close and keep the window alive
 using CloseEvent = std::function<bool()>;
 using TimerEvent = std::function<void()>;

@@ -1,18 +1,19 @@
-#include "WindowImpl.h"
-#include <windows.h>
-#include <gl/GL.h>
-#include <cstdint>
-#include <cstdlib>
-#include <memory>
-#include <stdexcept>
+#include "Win32CanvasImpl.h"
 #include "FontImpl.h"
-#include "windows_error.h"
-#include "CanvasImpl.h"
 #include "GlContext.h"
 #include "ImageImpl.h"
+#include "WindowImpl.h"
 #include "src/base/Dimensions.h"
 #include "src/base/Point.h"
 #include "src/base/Rect.h"
+#include "windows_error.h"
+#include <cstdint>
+#include <cstdlib>
+#include <gl/GL.h>
+#include <memory>
+#include <optional>
+#include <stdexcept>
+#include <windows.h>
 
 namespace pc {
 
@@ -43,8 +44,8 @@ static HWND create(WindowParameters parameters, WNDCLASSW const & windowClass) {
 			windownameV.resize(s.size());
 			std::mbstowcs(windownameV.data(),s.data(),s.size());
 			windowname = windownameV.c_str();
-		} else
-		if constexpr( std::is_same_v<T, std::wstring> ) {
+		}
+		else if constexpr( std::is_same_v<T, std::wstring> ) {
 			windowname = s.c_str();
 		}
 	}, parameters.name);
@@ -61,9 +62,7 @@ static HWND create(WindowParameters parameters, WNDCLASSW const & windowClass) {
 		GetModuleHandle(NULL),
 		NULL
 	);
-	if( hWnd == NULL ) {
-		throw std::runtime_error(lastWindowsError());
-	}
+	if( hWnd == NULL ) throw std::runtime_error(lastWindowsError());
 	return hWnd;
 }
 
@@ -80,7 +79,7 @@ void resizeOpenGLContext(UINT width, UINT height) {
 
 Key wParamToKey(WPARAM wParam, LPARAM lParam) {
 	bool extended = (lParam & 0x01000000) != 0;
-	switch(wParam) {
+	switch( wParam ) {
 		case VK_ESCAPE: return Key::escape;
 		case VK_RETURN: return extended ? Key::numpadEnter : Key::enter;
 		case VK_TAB: return Key::tab;
@@ -251,7 +250,7 @@ Point lParamToPoint(LPARAM lParam) {
 
 MouseHits toMouseHits(UINT message, WPARAM wParam) {
 	MouseHits result = {};
-	switch(message) {
+	switch( message ) {
 		case WM_LBUTTONDOWN:
 		case WM_LBUTTONUP:
 			result.button = MouseButton::left;
@@ -265,9 +264,15 @@ MouseHits toMouseHits(UINT message, WPARAM wParam) {
 			result.button = MouseButton::middle;
 			break;
 		case WM_MOUSEMOVE:
-			if( wParam & MK_LBUTTON ) result.button = MouseButton::left;
-			else if( wParam & MK_RBUTTON ) result.button = MouseButton::right;
-			else if( wParam & MK_MBUTTON ) result.button = MouseButton::middle;
+			if( wParam & MK_LBUTTON ) {
+				result.button = MouseButton::left;
+			}
+			else if( wParam & MK_RBUTTON ) {
+				result.button = MouseButton::right;
+			}
+			else if( wParam & MK_MBUTTON ) {
+				result.button = MouseButton::middle;
+			}
 			break;
 		default:
 			// TODO log that
@@ -305,7 +310,9 @@ void WindowImpl::release() {
 		KillTimer(hwnd,timerId);
 		timerId = 0;
 	}
-	if( gl ) gl->invalidate();
+	if( gl ) {
+		gl->invalidate();
+	}
 	gl.reset();
 	if( hwnd != nullptr ) {
 		DestroyWindow(hwnd);
@@ -314,7 +321,7 @@ void WindowImpl::release() {
 }
 
 LRESULT WindowImpl::processMessage(UINT message, WPARAM wParam, LPARAM lParam) { 
-	switch(message) {
+	switch( message ) {
 		// events we handle internally
 		case WM_DESTROY:
 			// release GL resources while the window (and its device context) still exist
@@ -322,90 +329,90 @@ LRESULT WindowImpl::processMessage(UINT message, WPARAM wParam, LPARAM lParam) {
 				KillTimer(hwnd,timerId);
 				timerId = 0;
 			}
-			if( gl ) gl->invalidate();
+			if( gl ) {
+				gl->invalidate();
+			}
 			gl.reset();
 			break;
 		case WM_SIZE:
 			if( wParam != SIZE_MINIMIZED ) {
-				LOG_MESSAGE("resizeOpenGLContext", message, hwnd, wParam, lParam);
+				LOG_MESSAGE("resizeOpenGLContext",message,hwnd,wParam,lParam);
 				gl->withCurrent([&] { resizeOpenGLContext(LOWORD(lParam),HIWORD(lParam)); });
 			}
 			break;
 		
 		// events that can be handled by the user
 		case WM_KEYDOWN:
-			if( keyDownEvent ) {
-				LOG_MESSAGE("keyDownEvent", message, hwnd, wParam, lParam);
-				keyDownEvent(wParamToKey(wParam,lParam),keyModifiers());
-				return 1;
-			}
-			break;
+			LOG_MESSAGE("keyDownEvent",message,hwnd,wParam,lParam);
+			dispatchKeyDown(wParamToKey(wParam,lParam),keyModifiers());
+			return 1;
 		case WM_TIMER:
-			if( timerEvent && wParam == timerId ) {
-				timerEvent();
+			if( wParam == timerId ) {
+				dispatchTimer();
 				return 1;
 			}
 			break;
-		case WM_PAINT:
-			if( paintEvent ) {
-				// LOG_MESSAGE("paintEvent", message, hwnd, wParam, lParam);
-				PAINTSTRUCT ps;
-				BeginPaint(hwnd,&ps);
+		case WM_PAINT: {
+			LOG_PAINT("paintEvent",message,hwnd,wParam,lParam);
+			PAINTSTRUCT ps;
+			BeginPaint(hwnd,&ps);
+			// the update region must be validated even with nothing to draw
+			if( gl ) {
 				gl->withCurrent([&] {
-					auto canvas = CanvasImpl();
-					paintEvent(canvas,wRectToRect(ps.rcPaint));
+					// a swap does not reliably preserve the previous frame in
+					// the back buffer, so a repaint clipped to the update
+					// region would paint onto stale pixels; every paint
+					// redraws the whole window instead
+					RECT client;
+					GetClientRect(hwnd,&client);
+					auto canvas = Win32CanvasImpl(std::nullopt);
+					dispatchPaint(canvas,wRectToRect(client));
 				});
-				EndPaint(hwnd,&ps);
-				return 1;
 			}
-			// the logging below was used to confirm the OpenGL context is already working during the paint event
-			// LOG_MESSAGE(reinterpret_cast<char const *>(glGetString(GL_VERSION)), message, hwnd, wParam, lParam);
-			break;
+			EndPaint(hwnd,&ps);
+			return 1;
+		}
 		case WM_LBUTTONDOWN:
 		case WM_RBUTTONDOWN:
 		case WM_MBUTTONDOWN:
-			if( mouseDownEvent ) {
-				LOG_MESSAGE("mouseDownEvent", message, hwnd, wParam, lParam);
-				SetCapture(hwnd);
-				mouseDownEvent(toMouseHits(message, wParam),lParamToPoint(lParam));
-				return 1;
-			}
-			break;
+			LOG_MESSAGE("mouseDownEvent",message,hwnd,wParam,lParam);
+			SetCapture(hwnd);
+			dispatchMouseDown(toMouseHits(message,wParam),lParamToPoint(lParam));
+			return 1;
 		case WM_LBUTTONUP:
 		case WM_RBUTTONUP:
 		case WM_MBUTTONUP:
 			ReleaseCapture();
-			if( mouseUpEvent ) {
-				LOG_MESSAGE("mouseUpEvent", message, hwnd, wParam, lParam);
-				mouseUpEvent(toMouseHits(message, wParam),lParamToPoint(lParam));
-				return 1;
-			}
-			break;
+			LOG_MESSAGE("mouseUpEvent",message,hwnd,wParam,lParam);
+			dispatchMouseUp(toMouseHits(message,wParam),lParamToPoint(lParam));
+			return 1;
 		case WM_MOUSEMOVE:
-			if( mouseMoveEvent ) {
-				mouseMoveEvent(toMouseHits(message, wParam),lParamToPoint(lParam));
+			dispatchMouseMove(toMouseHits(message,wParam),lParamToPoint(lParam));
+			return 1;
+		case WM_MOUSEWHEEL: {
+			// the wheel reports screen coordinates and one notch per WHEEL_DELTA
+			POINT wheel{ MAKEPOINTS(lParam).x, MAKEPOINTS(lParam).y };
+			ScreenToClient(hwnd,&wheel);
+			dispatchMouseWheel(GET_WHEEL_DELTA_WPARAM(wParam) / WHEEL_DELTA,Point{ .x = wheel.x, .y = wheel.y });
+			return 1;
+		}
+		case WM_CHAR: {
+			auto code = static_cast<std::uint32_t>(wParam);
+			if( code >= 0xD800 && code <= 0xDBFF ) {
+				pendingHighSurrogate = static_cast<wchar_t>(wParam);
 				return 1;
 			}
-			break;
-		case WM_CHAR:
-			if( charEvent ) {
-				auto code = static_cast<std::uint32_t>(wParam);
-				if( code >= 0xD800 && code <= 0xDBFF ) {
-					pendingHighSurrogate = static_cast<wchar_t>(wParam);
-					return 1;
-				}
-				if( code >= 0xDC00 && code <= 0xDFFF && pendingHighSurrogate != 0 ) {
-					code = 0x10000 +
-						((static_cast<std::uint32_t>(pendingHighSurrogate) - 0xD800) << 10) +
-						(code - 0xDC00);
-				}
-				pendingHighSurrogate = 0;
-				charEvent(code);
-				return 1;
+			if( code >= 0xDC00 && code <= 0xDFFF && pendingHighSurrogate != 0 ) {
+				code = 0x10000 +
+					((static_cast<std::uint32_t>(pendingHighSurrogate) - 0xD800) << 10) +
+					(code - 0xDC00);
 			}
-			break;
+			pendingHighSurrogate = 0;
+			dispatchChar(code);
+			return 1;
+		}
 		case WM_CLOSE:
-			if( closeEvent && ! closeEvent() ) return 1;
+			if( ! dispatchClose() ) return 1;
 			visible = false;
 			break;
 
@@ -413,18 +420,25 @@ LRESULT WindowImpl::processMessage(UINT message, WPARAM wParam, LPARAM lParam) {
 	return 0;
 }
 
+void WindowImpl::invalidate(Rect region) {
+	RECT rect{region.leftTop.x,region.leftTop.y,region.rightBottom.x,region.rightBottom.y};
+	InvalidateRect(hwnd,&rect,false);
+}
+
 void WindowImpl::repaint() {
 	InvalidateRect(hwnd,0,false);
 }
 
 void WindowImpl::close() {
-	if( hwnd != nullptr ) PostMessageW(hwnd,WM_CLOSE,0,0);
+	if( hwnd != nullptr ) {
+		PostMessageW(hwnd,WM_CLOSE,0,0);
+	}
 }
 
 void WindowImpl::startTimer(int milliseconds) {
 	if( hwnd == nullptr ) throw std::runtime_error("window is not valid");
 	stopTimer();
-	timerId = SetTimer(hwnd,0,UINT(milliseconds),nullptr);
+	timerId = SetTimer(hwnd,static_cast<UINT_PTR>(kTimerId),UINT(milliseconds),nullptr);
 	if( timerId == 0 ) throw std::runtime_error(lastWindowsError());
 }
 
@@ -436,12 +450,12 @@ void WindowImpl::stopTimer() {
 }
 
 Image WindowImpl::createImage(Dimensions dimensions, BytesPerPixel bpp, ImageBuffer bytes) {
-	if( !gl ) throw std::runtime_error("window has no OpenGL context");
+	if( ! gl ) throw std::runtime_error("window has no OpenGL context");
 	return Image(std::make_unique<ImageImpl>(gl,dimensions,bpp,bytes));
 }
 
 Font WindowImpl::createFont(FontParameters const & parameters) {
-	if( !gl ) throw std::runtime_error("window has no OpenGL context");
+	if( ! gl ) throw std::runtime_error("window has no OpenGL context");
 	return Font(std::make_unique<FontImpl>(gl,parameters));
 }
 

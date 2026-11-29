@@ -26,11 +26,10 @@ cc_library(
 	deps = [
 		"//src/base",
 	],
-	defines = select({
+	defines = [
 		# goes back 5: examples + 4 more paths
-		"@platforms//os:windows": ["BAZEL_DATA_PATH=../../../../../examples/"],
-		"//conditions:default": [],
-	}),
+			"BAZEL_DATA_PATH=../../../../../examples/",
+		],
 )
 
 cc_binary(
@@ -41,5 +40,21 @@ cc_binary(
 	],
 	data = [
 		"hearts.png",
+	],
+)
+
+cc_library(
+	name = "widget-smoke-lib",
+	srcs = ["WidgetSmoke.cpp"],
+	deps = [
+		"//src/base",
+	],
+)
+
+cc_binary(
+	name = "WidgetSmoke",
+	deps = [
+		":widget-smoke-lib",
+		"//:pc",
 	],
 )

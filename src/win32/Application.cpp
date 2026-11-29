@@ -44,7 +44,7 @@ auto Application::createWindow(WindowParameters parameters) -> Window & {
 	auto windowImpl = std::make_unique<WindowImpl>(parameters,impl->windowClass);
 	auto hwnd = windowImpl->hwnd;
 	auto [it,inserted] = impl->windows.try_emplace(hwnd,windowImpl.get());
-	if( !inserted ) throw std::runtime_error("window already registered");
+	if( ! inserted ) throw std::runtime_error("window already registered");
 	windowImpl.release();
 	return it->second;
 }
@@ -117,7 +117,7 @@ LRESULT ApplicationImpl::WndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM 
 		if( result ) return result;  // non zero = message was processed so return the value to the api
 
 		// now handle the unprocessed important messages
-		switch (message) {
+		switch( message ) {
 			case WM_NCDESTROY:
 				windows.erase(it);  // it is pointing to an already gone window, so... goodbye
 				if( windows.empty() ) {

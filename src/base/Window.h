@@ -1,11 +1,14 @@
 #ifndef PORTABLE_CANVAS_WINDOW_2024_01_29_H
 #define PORTABLE_CANVAS_WINDOW_2024_01_29_H
 
-#include <memory>
 #include "Font.h"
 #include "FontParameters.h"
 #include "Image.h"
+#include "Rect.h"
 #include "WindowEvents.h"
+#include "widgets/Widget.h"
+#include <cstddef>
+#include <memory>
 
 namespace pc {
 
@@ -25,10 +28,28 @@ public:
 	void onMouseDown(MouseDownEvent event);
 	void onMouseMove(MouseMoveEvent event);
 	void onMouseUp(MouseUpEvent event);
+	void onMouseWheel(MouseWheelEvent event);
 	void onClose(CloseEvent event);
 	void onTimer(TimerEvent event);
 
+	// the implementation routes every event it receives to the widgets added
+	// with addWidget and paints them after the paint handler, so handlers
+	// never paint or dispatch them by hand. Tab moves focus, and a focused
+	// widget that needs a timer keeps the window timer running. The window
+	// borrows the widgets: the screen that owns them must call clearWidgets
+	// before destroying them
+	void addWidget(Widget & widget);
+	void clearWidgets();
+	void focusWidget(std::size_t index);
+	void focusWidget(Widget & widget);
+	std::size_t focusedWidget() const;
+
+	// the font the window paints its widgets with
+	void setFont(Font const & font);
+
 	void repaint();
+	// asks the window to redraw only this region of the client area
+	void invalidate(Rect region);
 	bool visible() const;
 	void close();
 

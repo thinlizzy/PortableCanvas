@@ -50,7 +50,11 @@ examples   SimpleExample.cpp, ImageExample.cpp (smoke tests)
   non-copyable and effectively non-movable (user-declared destructor).
 - **`Canvas` is ephemeral.** `CanvasImpl` is constructed on the stack inside
   `WM_PAINT`, inside `GlContext::withCurrent`, and swaps the buffers in its
-  destructor. Never store or reuse a `Canvas`.
+  destructor. Never store or reuse a `Canvas`. A swap does not reliably keep
+  the previous frame in the back buffer, so a repaint clipped to the update
+  region would paint onto stale pixels: `WindowImpl` therefore redraws the
+  whole window on every paint, and `CanvasImpl` is always built with
+  `nullopt` (full clear).
 - **`Image` is move-constructible, not move-assignable**, and owns an
   `ImageImpl` texture handle bound to the creating window's context. `impl`
   is public because `CanvasImpl` needs the texture id.
@@ -99,8 +103,19 @@ its own `GlContext`:
 ## Rendering details
 
 - Fixed-function GL only: `glBegin`/`glEnd`, `glOrtho`, `GL_TEXTURE_2D`.
-- `CanvasImpl`'s constructor clears color/depth; each draw call sets color
-  itself (`glColor3ub`) — there is no persistent drawing state.
+- `CanvasImpl`'s constructor clears color/depth (scissored to the update
+  region when it is a partial repaint); each draw call sets color itself
+  (`glColor3ub`) — there is no persistent drawing state.
+- **Partial repaints.** Widget event hooks return the client area they
+  changed (`std::optional<Rect>`: a valid `Rect` repaints only it, `Rect{}`
+  (invalid, see `Rect::valid`) repaints the whole window, `nullopt` repaints
+  nothing; `Widget::changed()/changedEverything()` helpers).
+  `WindowImplBase` unions those reports and calls the virtual
+  `invalidate(Rect)`, which Win32 maps to `InvalidateRect` with the region;
+  `WM_PAINT` hands `ps.rcPaint` to `dispatchPaint`, which clips and only
+  paints widgets whose rects intersect the update region. Never paint or
+  clip a `Rect` that was not checked with `Rect::valid()` — an intersect of
+  disjoint rects is inverted.
 - Text uses display lists 1000..1255 built by `wglUseFontBitmaps(hdc,0,256,1000)`
   and `glCallLists`; it is single-line ASCII only.
 - `bppToOpenGlFormat`: 1→`GL_RED`, 3→`GL_RGB`, 4→`GL_RGBA`; the internal
@@ -124,6 +139,10 @@ its own `GlContext`:
 - Mouse buttons are captured on down and released on up so dragging keeps
   receiving move/up messages outside the window. `WM_MOUSEMOVE` reports the
   held button in `MouseHits`; `button` is value 0 when none is held.
+- `WindowImplBase` routes platform events to the widgets before the user
+  hooks run; the widget hooks report their dirty region (see Rendering
+  details) instead of the router blindly invalidating the whole window.
+  `Window::invalidate(Rect)` lets user code do the same.
 - `WM_CHAR` decodes UTF-16, including surrogate pairs, into a Unicode code
   point for `CharEvent`.
 - `wParamToKey` maps `WM_KEYDOWN` virtual-key codes to `pc::Key`, including
@@ -168,7 +187,9 @@ Build system: **Bazel** (Bzlmod, `MODULE.bazel`). Run from the repo root.
   This repo has no `.bazelversion`, so the installed Bazel version decides
   whether the files load.
 - Run examples (Windows only today):
-  `bazel run //examples:SimpleExample`, `bazel run //examples:ImageExample`
+  `bazel run //examples:SimpleExample`, `bazel run //examples:ImageExample`,
+  `bazel run //examples:WidgetSmoke` (widget/partial-repaint smoke test; it
+  repaints via the focused caret timer and exits by itself after ~4s)
 - There are **no `cc_test` targets**. `//examples:*` are the smoke tests.
   Geometry/value types in `src/base` are header-only and can be unit-tested
   without a window; add tests there for logic changes, not for GL behavior.
@@ -208,10 +229,45 @@ Agent rules (carried over from the CardsServer briefing):
 ## Style and code quality
 
 Follow the sibling repo's `style_guide/README.md`: Google C++, **tabs for
-indentation**, C++20. This repo has no `.clang-format`; match surrounding
-code and don't reformat unrelated whitespace (some files, e.g. `Color.h`,
-already use spaces — leave them).
+indentation**, C++20. Do **not** run clang-format on this codebase: no
+formatter option expresses the house style (`if( cond )`, `f(a,b)`, one-line
+`if( x ) throw ...;`), so a formatted hunk silently becomes foreign code.
+Match surrounding code and don't reformat unrelated whitespace (some files,
+e.g. `Color.h`, already use spaces — leave them).
 
+- Every line of a multi-line edit or generated file must carry its own full
+  leading tabs; when replacing an anchored snippet, re-indent the whole
+  replacement instead of letting continuation lines inherit extra tabs.
+  After bulk edits (regex rewrites, multi-line replacements), grep the
+  touched files for double-tab runs that should be single (`^\t\t` where the
+  block is one level) and fix them before building.
+- After any bulk edit, verify the touched ranges by reading them back: line
+  numbers shift as replacements change line counts, so re-dump before each
+  splice. `powershell -File tools/check_indent.ps1` (run from the repo root;
+  pass touched files as arguments to narrow the run) flags space-indented
+  lines, under-indented block bodies, and unexplained tab jumps; run it and
+  fix every finding before declaring success.
+
+- Always use braces around the body of an `if( ... )`, except for a single
+  `return`, `break` or `continue` statement that fits on the same line. A
+  braced body never shares its line with the braces: the statement goes on
+  its own line after the opening brace, and the closing brace goes on its
+  own line.
+ - An `else` body always uses braces; the single-statement exception applies
+  only to a brace-less `if`. A plain `else` never starts its own line: it is
+  written `} else {`, so the braced `if` body it follows closes on the same
+  line as the `else`. An `else if` keeps the usual line break: it goes on its
+  own line after the closing brace of the preceding block.
+- Function declarations and definitions put a space after the comma between
+  parameters (`func(int x, bool y)`), while calls do not (`func(10,false)`).
+- A braced initialization that does not fit on one line breaks the line after
+  the opening brace, and the closing brace goes on its own line.
+- Avoid raw pointers when possible; use references, values or `std::optional`
+  for ownership-free state, and `observer_ptr` when an observer is needed.
+- Prefer `std::unordered_map` over `std::map` when a container only needs key
+  lookups; keep `std::map` when iteration order is part of the behavior.
+- Keep header + implementation pairs per class; non-trivial classes do not put
+  their whole body in the header.
 - Compact style: `if( ... )`, `for( auto && x : ... )`, pimpl with a private
   `std::unique_ptr<Impl>` and the destructor defined in the `.cpp`.
 - Head-style include guards: `PORTABLE_CANVAS_<FILE>_<YYYY_MM_DD>_H`.

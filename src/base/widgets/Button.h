@@ -1,15 +1,16 @@
 #ifndef PORTABLE_CANVAS_BUTTON_2026_11_24_H
 #define PORTABLE_CANVAS_BUTTON_2026_11_24_H
 
-#include <functional>
-#include <string>
-#include <utility>
+#include "Widget.h"
 #include "portablecanvas/Canvas.h"
 #include "portablecanvas/Color.h"
 #include "portablecanvas/Font.h"
 #include "portablecanvas/Rect.h"
 #include "portablecanvas/WindowEvents.h"
-#include "Widget.h"
+#include <functional>
+#include <optional>
+#include <string>
+#include <utility>
 
 namespace pc {
 
@@ -41,13 +42,13 @@ public:
 	void setEnabled(bool enabled) { parameters_.enabled = enabled; }
 	void setRect(Rect rect) override;
 
-	void paint(Canvas & canvas, Font const & font) const override;
+	void paintWith(Canvas & canvas, Font const & font) const override;
 	bool focusable() const override { return true; }
 	void setFocused(bool focused) override;
-	void onMouseDown(MouseHits mouse, Point point) override;
-	void onMouseMove(MouseHits mouse, Point point) override;
-	void onMouseUp(MouseHits mouse, Point point) override;
-	void onKeyDown(Key key, KeyModifiers modifiers) override;
+	std::optional<Rect> onMouseDown(MouseHits mouse, Point point) override;
+	std::optional<Rect> onMouseMove(MouseHits mouse, Point point) override;
+	std::optional<Rect> onMouseUp(MouseHits mouse, Point point) override;
+	std::optional<Rect> onKeyDown(Key key, KeyModifiers modifiers) override;
 };
 
 }

@@ -1,21 +1,26 @@
 #include "CanvasImpl.h"
-#include "FontImpl.h"
-#include "ImageImpl.h"
-#include "src/base/Rect.h"
+#include "OpenGL.h"
 #include <algorithm>
-#include <iostream>
-#include <windows.h>
-#include <gl/GL.h>
+#include <optional>
 
 namespace pc {
 
-CanvasImpl::CanvasImpl() {
-	// glClearColor(0.0F, 0.3F, 0.3F, 1.0F);
+CanvasImpl::CanvasImpl(std::optional<Rect> update) {
+	// with double buffering the back buffer keeps the previous frame outside
+	// the update region, so it must be kept intact: the region acts as the
+	// frame's implicit clip and neither the clear nor any draw may touch
+	// pixels beyond it
+	if( update ) {
+		clips_.push_back(*update);
+		applyClip();
+	}
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 }
 
 CanvasImpl::~CanvasImpl() {
-	SwapBuffers(wglGetCurrentDC());
+	// the scissor of a clipped frame would otherwise leak into the next
+	// canvas built on this context
+	glDisable(GL_SCISSOR_TEST);
 }
 
 CanvasImpl & CanvasImpl::textOut(Point p, std::string_view text, Font const & font, Color color) {
@@ -24,11 +29,7 @@ CanvasImpl & CanvasImpl::textOut(Point p, std::string_view text, Font const & fo
 }
 
 CanvasImpl & CanvasImpl::textOut(Point p, std::string_view text, Color color) {
-	glColor3ub(color.r,color.g,color.b);
-	glRasterPos2i(p.x,p.y);
-	glPushAttrib(GL_CURRENT_BIT);
-	glCallLists(text.size(),GL_UNSIGNED_BYTE,text.data());
-	glPopAttrib();
+	bitmapTextOut(p,text,color);
 	return *this;
 }
 
@@ -78,10 +79,10 @@ CanvasImpl & CanvasImpl::drawImage(Point p, float scale, Image const & image) {
 	return drawImage(r,image);
 }
 
-CanvasImpl & CanvasImpl::drawImage(Rect r, Image const &image) {
+CanvasImpl & CanvasImpl::drawImage(Rect r, Image const & image) {
 	glEnable(GL_TEXTURE_2D);
-	glBindTexture(GL_TEXTURE_2D,image.impl->texture);
-	glColor4f(1.0, 1.0, 1.0, 1.0); // TODO remove glColor4f() when figuring out how to do it
+	glBindTexture(GL_TEXTURE_2D,image.impl->textureId());
+	glColor4f(1.0,1.0,1.0,1.0); // TODO remove glColor4f() when figuring out how to do it
 	glBegin(GL_QUADS);
 	glTexCoord2f(0.f,0.f),
 	glVertex2i(r.leftTop.x,r.leftTop.y);
@@ -97,7 +98,9 @@ CanvasImpl & CanvasImpl::drawImage(Rect r, Image const &image) {
 }
 
 void CanvasImpl::pushClip(Rect rect) {
-	if( ! clips_.empty() ) rect = clips_.back().intersect(rect);
+	if( ! clips_.empty() ) {
+		rect = clips_.back().intersect(rect);
+	}
 	clips_.push_back(rect);
 	applyClip();
 }

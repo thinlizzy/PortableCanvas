@@ -3,17 +3,16 @@
 
 #include <memory>
 #include "Dimensions.h"
+#include "ImageImplBase.h"
 #include "ImageTypes.h"
 
 namespace pc {
 
-class ImageImpl;
-
 class Image {
 public:
-	std::unique_ptr<ImageImpl> impl;
+	std::unique_ptr<ImageImplBase> impl;
 
-	Image(std::unique_ptr<ImageImpl> impl);
+	Image(std::unique_ptr<ImageImplBase> impl);
 	Image(Image &&);
 	~Image();
 	Dimensions dimensions() const;

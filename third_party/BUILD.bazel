@@ -1,0 +1,15 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+licenses(["notice"])
+
+# zlib license: https://github.com/nothings/stb/blob/master/LICENSE
+cc_library(
+	name = "stb_truetype",
+	hdrs = ["stb_truetype.h"],
+	include_prefix = "stb",
+)
+
+# DejaVu font license (Bitstream Vera based): https://dejavu-fonts.github.io/License.html
+exports_files(["DejaVuSans.ttf"])

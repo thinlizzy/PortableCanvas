@@ -1,11 +1,10 @@
-#include "src/base/Font.h"
+#include "Font.h"
 
 #include <utility>
-#include "FontImpl.h"
 
 namespace pc {
 
-Font::Font(std::unique_ptr<FontImpl> impl):
+Font::Font(std::unique_ptr<FontImplBase> impl):
 	impl(std::move(impl))
 {
 }

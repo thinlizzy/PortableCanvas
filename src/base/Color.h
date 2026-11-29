@@ -6,7 +6,7 @@
 namespace pc {
 
 struct Color {
-    std::uint8_t r,g,b;
+	std::uint8_t r,g,b;
 };
 
 constexpr Color operator+(Color const & c1, Color const & c2) {

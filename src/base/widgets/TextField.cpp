@@ -1,17 +1,18 @@
 #include "TextField.h"
 
-#include <cstddef>
-#include <cstdint>
-#include <functional>
-#include <string>
-#include <string_view>
-#include <utility>
 #include "portablecanvas/Canvas.h"
 #include "portablecanvas/Font.h"
 #include "portablecanvas/Point.h"
 #include "portablecanvas/Rect.h"
 #include "portablecanvas/Utf8.h"
 #include "portablecanvas/WindowEvents.h"
+#include <cstddef>
+#include <cstdint>
+#include <functional>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <utility>
 
 namespace pc {
 
@@ -47,11 +48,14 @@ void TextField::setFocused(bool focused) {
 	}
 }
 
-void TextField::onTimer() {
-	if( focused_ ) caretVisible_ = ! caretVisible_;
+std::optional<Rect> TextField::onTimer() {
+	if( focused_ ) {
+		caretVisible_ = ! caretVisible_;
+	}
+	return changed();
 }
 
-void TextField::paint(Canvas & canvas, Font const & font) const {
+void TextField::paintWith(Canvas & canvas, Font const & font) const {
 	auto rect = this->rect();
 	canvas.fillRect(rect,parameters_.fillColor);
 	canvas.rectangle(rect,focused_ ? parameters_.focusedBorderColor : parameters_.borderColor);
@@ -83,52 +87,57 @@ void TextField::paint(Canvas & canvas, Font const & font) const {
 	}
 }
 
-void TextField::onMouseDown(MouseHits mouse, Point point) {
-	if( mouse.leftClick() && contains(point) ) cursor_ = parameters_.text.size();
+std::optional<Rect> TextField::onMouseDown(MouseHits mouse, Point point) {
+	if( mouse.leftClick() && contains(point) ) {
+		cursor_ = parameters_.text.size();
+	}
+	return changed();
 }
 
-void TextField::onKeyDown(Key key, KeyModifiers modifiers) {
-	switch(key) {
+std::optional<Rect> TextField::onKeyDown(Key key, KeyModifiers modifiers) {
+	switch( key ) {
 		case Key::backspace:
 			if( cursor_ > 0 ) {
 				std::size_t start = Utf8::previousCodePoint(parameters_.text,cursor_);
 				parameters_.text.erase(start,cursor_ - start);
 				cursor_ = start;
 			}
-			break;
+			return changed();
 		case Key::deleteKey:
 			if( cursor_ < parameters_.text.size() ) {
 				std::size_t end = Utf8::nextCodePoint(parameters_.text,cursor_);
 				parameters_.text.erase(cursor_,end - cursor_);
 			}
-			break;
+			return changed();
 		case Key::left:
 			cursor_ = Utf8::previousCodePoint(parameters_.text,cursor_);
-			break;
+			return changed();
 		case Key::right:
 			cursor_ = Utf8::nextCodePoint(parameters_.text,cursor_);
-			break;
+			return changed();
 		case Key::home:
 			cursor_ = 0;
-			break;
+			return changed();
 		case Key::end:
 			cursor_ = parameters_.text.size();
-			break;
+			return changed();
 		case Key::enter:
 		case Key::numpadEnter:
-			if( onEnter_ ) onEnter_();
-			break;
+			if( onEnter_ ) {
+				onEnter_();
+			}
+			return std::nullopt;
 		default:
-			break;
+			return std::nullopt;
 	}
 }
 
-void TextField::onChar(std::uint32_t codePoint) {
-	if( codePoint < 32 || codePoint == 127 ) return;
+std::optional<Rect> TextField::onChar(std::uint32_t codePoint) {
+	if( codePoint < 32 || codePoint == 127 ) return std::nullopt;
 	std::string encoded = Utf8::encode(codePoint);
-	if( encoded.empty() ) return;
+	if( encoded.empty() ) return std::nullopt;
 	parameters_.text.insert(cursor_,encoded);
 	cursor_ += encoded.size();
+	return changed();
 }
-
 }

@@ -1,0 +1,38 @@
+name: Bazel (Linux x64)
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install X11/GLX/fontconfig dev packages
+        run: |
+          sudo apt-get update
+                sudo apt-get install -y --no-install-recommends libx11-dev libgl-dev libglx-dev libfontconfig1-dev
+
+      # Installs Bazelisk/Bazel and configures caching (disk cache + repository cache).
+      - name: Setup Bazel (with caches)
+        uses: bazel-contrib/setup-bazel@0.16.0
+        with:
+          bazelisk-cache: true
+          # Store action cache per workflow (fast rebuilds).
+          disk-cache: ${{ github.workflow }}
+          # Share repo downloads across workflows (fewer refetches of GitHub/http_archive).
+          repository-cache: true
+          bazelrc: |
+            build --keep_going
+            test --keep_going
+            test --test_output=errors
+
+      # //src/win32 is not built: its linkopts (-luser32 etc.) are Windows-only.
+      - name: Build
+        run: |
+          bazel build //:pc //src/gl:all //examples:all --lockfile_mode=error --verbose_failures

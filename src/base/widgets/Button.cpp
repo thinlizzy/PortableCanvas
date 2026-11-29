@@ -1,12 +1,13 @@
 #include "Button.h"
 
-#include <functional>
-#include <utility>
 #include "portablecanvas/Canvas.h"
 #include "portablecanvas/Font.h"
 #include "portablecanvas/Point.h"
 #include "portablecanvas/Rect.h"
 #include "portablecanvas/WindowEvents.h"
+#include <functional>
+#include <optional>
+#include <utility>
 
 namespace pc {
 
@@ -21,7 +22,7 @@ void Button::setRect(Rect rect) {
 	Widget::setRect(rect);
 }
 
-void Button::paint(Canvas & canvas, Font const & font) const {
+void Button::paintWith(Canvas & canvas, Font const & font) const {
 	auto rect = this->rect();
 	canvas.fillRect(rect,parameters_.fillColor);
 	canvas.rectangle(rect,focused_ ? parameters_.focusedBorderColor : parameters_.borderColor);
@@ -37,24 +38,34 @@ void Button::setFocused(bool focused) {
 	focused_ = focused;
 }
 
-void Button::onMouseDown(MouseHits mouse, Point point) {
+std::optional<Rect> Button::onMouseDown(MouseHits mouse, Point point) {
 	pressed_ = parameters_.enabled && mouse.leftClick() && contains(point);
+	return changed();
 }
 
-void Button::onMouseMove(MouseHits mouse, Point point) {
+std::optional<Rect> Button::onMouseMove(MouseHits mouse, Point point) {
+	return std::nullopt;
 }
 
-void Button::onMouseUp(MouseHits mouse, Point point) {
+std::optional<Rect> Button::onMouseUp(MouseHits mouse, Point point) {
 	bool activate = pressed_ && parameters_.enabled && mouse.leftClick() && contains(point);
 	pressed_ = false;
-	if( activate && onClick_ ) onClick_();
-}
-
-void Button::onKeyDown(Key key, KeyModifiers modifiers) {
-	if( ! parameters_.enabled ) return;
-	if( key == Key::enter || key == Key::numpadEnter || key == Key::space ) {
-		if( onClick_ ) onClick_();
+	if( activate && onClick_ ) {
+		onClick_();
 	}
+	// the user's click handler may move or grow other widgets
+	return changedEverything();
 }
 
+std::optional<Rect> Button::onKeyDown(Key key, KeyModifiers modifiers) {
+	if( ! parameters_.enabled ) return std::nullopt;
+	if( key == Key::enter || key == Key::numpadEnter || key == Key::space ) {
+		if( onClick_ ) {
+			onClick_();
+		}
+		return changedEverything();
+	}
+	return std::nullopt;
 }
+
+} // namespace pc

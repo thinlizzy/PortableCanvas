@@ -30,21 +30,7 @@ cc_library(
 """,
 )
 
-# TODO review linux
-
-new_local_repository(
-	name = "linux_libs",
-	path = "/usr/lib",
-	build_file_content = """
-load("@rules_cc//cc:cc_library.bzl", "cc_library")
-
-cc_library(
-	name = "x11",
-	# pkg-config --variable=libdir x11
-	srcs = ["x86_64-linux-gnu/libX11.so"],
-	visibility = ["//visibility:public"],
-)
-""",
-)
+# linux links -lGL -lGLX -lX11 through //src/linux linkopts (headers come
+# from the system: libx11-dev, libgl-dev, libglx-dev).
 
 # TODO implement WASM repo

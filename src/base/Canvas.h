@@ -19,7 +19,7 @@ public:
 		~Clip();
 		Clip(Clip const &) = delete;
 		Clip & operator=(Clip const &) = delete;
-		Clip & operator=(Clip &&) = delete;
+		Clip & operator=(Clip && other) noexcept;
 
 	private:
 		friend class Canvas;

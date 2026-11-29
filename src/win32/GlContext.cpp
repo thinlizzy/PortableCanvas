@@ -80,21 +80,20 @@ GlContext::~GlContext() {
 
 void GlContext::invalidate() {
 	if( hglrc_ == nullptr ) return;
-	try {
-		auto previousHdc = wglGetCurrentDC();
-		auto previousHglrc = wglGetCurrentContext();
-		bool current = previousHglrc == hglrc_;
-		if( !current ) current = wglMakeCurrent(hdc_,hglrc_) != 0;
-		if( current ) {
-			glDeleteLists(1000,256);
-			wglMakeCurrent(nullptr,nullptr);
-			previousHdc = nullptr;
-			previousHglrc = nullptr;
-		}
-		wglDeleteContext(hglrc_);
-		wglMakeCurrent(previousHdc,previousHglrc);
-	} catch(...) {
+	auto previousHdc = wglGetCurrentDC();
+	auto previousHglrc = wglGetCurrentContext();
+	bool current = previousHglrc == hglrc_;
+	if( ! current ) {
+		current = wglMakeCurrent(hdc_,hglrc_) != 0;
 	}
+	if( current ) {
+		glDeleteLists(1000,256);
+		wglMakeCurrent(nullptr,nullptr);
+		previousHdc = nullptr;
+		previousHglrc = nullptr;
+	}
+	wglDeleteContext(hglrc_);
+	wglMakeCurrent(previousHdc,previousHglrc);
 	hglrc_ = nullptr;
 	hdc_ = nullptr;
 }

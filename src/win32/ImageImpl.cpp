@@ -13,7 +13,7 @@ auto genTexture() {
 }
 
 auto bppToOpenGlFormat(BytesPerPixel bpp) {
-	switch(bpp) {
+	switch( bpp ) {
 		case 1: return GL_RED;
 		case 3: return GL_RGB;
 		case 4: return GL_RGBA;
@@ -50,7 +50,7 @@ ImageImpl::ImageImpl(std::shared_ptr<GlContext> context, Dimensions dimensions, 
 
 ImageImpl::~ImageImpl() noexcept {
 	if( texture == 0 ) return;
-	if( !context_ || !context_->valid() ) return;   // the window is gone and its GL context with it
+	if( ! context_ || ! context_->valid() ) return; // the window is gone and its GL context with it
 	try {
 		context_->withCurrent([&] { glDeleteTextures(1,&texture); });
 	} catch(...) {

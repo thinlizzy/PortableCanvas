@@ -29,10 +29,10 @@ int main() {
 	// load image using stb_image
 	auto filename = getFilePath("hearts.png");
 	int x,y,bpp;
-	unsigned char * data = stbi_load(filename.c_str(), &x, &y, &bpp, 0);
+	unsigned char * data = stbi_load(filename.c_str(),&x,&y,&bpp,0);
 	using std::cout;
 	using std::endl;
-	cout << std::format("{} dims = {},{} bpp = {}", filename, x, y, bpp) << endl;
+	cout << std::format("{} dims = {},{} bpp = {}",filename,x,y,bpp) << endl;
 	// for(int p = 0; p < x*y*bpp; ++p) cout << int(data[p]) << ","; cout << endl;
 
 	auto image = window.createImage(Dimensions{.width=x,.height=y},bpp,data);
@@ -42,13 +42,13 @@ int main() {
 
 	window.onPaint([&](auto & canvas, auto updateRect) {
 		canvas.textOut(0_x+10_y,"IMAGES",255_g);
-		for(int x = 0; x < 3; ++x)
-		for(int y = 0; y < 3; ++y)
-		canvas.drawImage((10_x + 80_x*x) + (30_y + 90_y*y),image);
+		for( int x = 0; x < 3; ++x ) {
+			for( int y = 0; y < 3; ++y ) {
+				canvas.drawImage((10_x + 80_x*x) + (30_y + 90_y*y),image);
+			}
+		}
 	});
-	window.onKeyDown([&](auto key) {
-		application.stop();
-	});
+	window.onKeyDown([&](auto key, auto modifiers) { application.stop(); });
 
 	application.run();
 }

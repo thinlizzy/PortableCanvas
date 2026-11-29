@@ -4,19 +4,18 @@
 #include <cstdint>
 #include <memory>
 #include <string_view>
+#include "FontImplBase.h"
 #include "FontMetrics.h"
 
 namespace pc {
-
-class FontImpl;
 
 // a font belongs to the window's rendering context, so it must be destroyed
 // before that window
 class Font {
 public:
-	std::unique_ptr<FontImpl> impl;
+	std::unique_ptr<FontImplBase> impl;
 
-	explicit Font(std::unique_ptr<FontImpl> impl);
+	explicit Font(std::unique_ptr<FontImplBase> impl);
 	Font(Font &&) noexcept;
 	~Font();
 

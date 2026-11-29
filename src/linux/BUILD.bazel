@@ -2,13 +2,40 @@ load("@rules_cc//cc:cc_library.bzl", "cc_library")
 
 package(default_visibility = ["//visibility:public"])
 
-cc_library(
-	name = "linux",
-	# TODO
-	srcs = [],
-	deps = [
-		"//src/base",
-		"@linux_libs//:x11",
-	],
+# the bundled font as a C array, so no data file has to be found at runtime
+genrule(
+	name = "dejavu_data",
+	srcs = ["//third_party:DejaVuSans.ttf"],
+	outs = ["dejavu_data.cc"],
+	cmd = """
+{
+	echo 'namespace pc {'
+	echo 'extern unsigned char const dejavuSansTtf[];'
+	echo 'unsigned char const dejavuSansTtf[] = {'
+	od -An -v -tu1 $(SRCS) | tr -s ' \\t' '\\n' | awk 'NF { printf "%s,", $$1 }'
+	echo '};}'
+} > $@
+""",
 )
 
+cc_library(
+	name = "linux",
+	srcs = glob([
+		"*.cpp",
+	]) + [":dejavu_data"],
+	hdrs = glob([
+		"*.h",
+	]),
+	includes = ["."],
+	deps = [
+		"//src/base",
+		"//src/gl",
+		"//third_party:stb_truetype",
+	],
+	linkopts = [
+		"-lGL",
+		"-lGLX",
+		"-lX11",
+			"-lfontconfig",
+	],
+)

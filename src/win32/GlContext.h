@@ -1,11 +1,11 @@
 #ifndef PORTABLE_CANVAS_GL_CONTEXT_2026_11_22_H
 #define PORTABLE_CANVAS_GL_CONTEXT_2026_11_22_H
 
-#include <windows.h>
+#include "src/base/CallBeforeExit.h"
+#include "windows_error.h"
 #include <functional>
 #include <stdexcept>
-#include <type_traits>
-#include "windows_error.h"
+#include <windows.h>
 
 namespace pc {
 
@@ -31,26 +31,12 @@ public:
 
 	template<typename F>
 	auto withCurrent(F && f) -> std::invoke_result_t<F> {
-		using Result = std::invoke_result_t<F>;
-		if( !valid() ) throw std::runtime_error("OpenGL context is no longer valid");
-		auto previousHdc = wglGetCurrentDC();
-		auto previousHglrc = wglGetCurrentContext();
-		if( previousHglrc != hglrc_ && wglMakeCurrent(hdc_,hglrc_) == 0 ) {
-			throw std::runtime_error(lastWindowsError());
-		}
-		try {
-			if constexpr( std::is_void_v<Result> ) {
-				std::invoke(f);
-				wglMakeCurrent(previousHdc,previousHglrc);
-			} else {
-				Result result = std::invoke(f);
-				wglMakeCurrent(previousHdc,previousHglrc);
-				return result;
-			}
-		} catch(...) {
-			wglMakeCurrent(previousHdc,previousHglrc);
-			throw;
-		}
+		if( ! valid() ) throw std::runtime_error("trying to use an invalid context");
+		HDC previousHdc = wglGetCurrentDC();
+		HGLRC previousHglrc = wglGetCurrentContext();
+		if( previousHglrc != hglrc_ && wglMakeCurrent(hdc_,hglrc_) == 0 ) throw std::runtime_error(lastWindowsError());
+		auto guard = CallBeforeExit([&](){ wglMakeCurrent(previousHdc,previousHglrc); });
+		return std::invoke(f);
 	}
 };
 

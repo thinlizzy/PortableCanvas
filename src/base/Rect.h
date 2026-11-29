@@ -11,6 +11,12 @@ struct Rect {
 	Point leftTop;
 	Point rightBottom;
 
+	// an intersect of disjoint rects inverts its corners; only a valid Rect
+	// covers any pixels and may be used as a clip or invalidation region
+	bool valid() const {
+		return leftTop.x < rightBottom.x && leftTop.y < rightBottom.y;
+	}
+
 	bool contains(Point p) const {
 		return p.x >= leftTop.x && p.x <= rightBottom.x
 			&& p.y >= leftTop.y && p.y <= rightBottom.y;
