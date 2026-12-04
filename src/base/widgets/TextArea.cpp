@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cstddef>
-#include <utility>
 #include "portablecanvas/Canvas.h"
 #include "portablecanvas/Color.h"
 #include "portablecanvas/Font.h"
@@ -13,20 +12,35 @@
 
 namespace pc {
 
-TextArea::TextArea(TextAreaParameters parameters):
-	parameters_(std::move(parameters))
+TextArea::TextArea(Rect rect, TextAreaParameters parameters):
+	Widget(rect),
+	parameters_(std::move(parameters)),
+	bar_(ScrollBarParameters{
+		.thumbColor = this->parameters_.scrollbarColor,
+		.trackColor = this->parameters_.fillColor,
+		.width = 6})
 {
-	Widget::setRect(parameters_.rect);
+	bar_.onScroll = [this](std::ptrdiff_t lines) {
+		applyLineScroll(int(firstVisible()) + int(lines));
+	};
 }
 
-void TextArea::setRect(Rect rect) {
-	parameters_.rect = rect;
-	Widget::setRect(rect);
+ScrollBarState TextArea::barState() const {
+	auto rect = this->rect();
+	return ScrollBarState{
+		.track = Rect{
+			.leftTop = Point{.x = rect.rightBottom.x - 15,.y = rect.leftTop.y + 4},
+			.rightBottom = Point{.x = rect.rightBottom.x - 9,.y = rect.rightBottom.y - 5}
+		},
+		.content = std::ptrdiff_t(contentLines_),
+		.view = std::ptrdiff_t(viewLines_),
+		.offset = std::ptrdiff_t(firstVisible())
+	};
 }
 
 void TextArea::appendLine(std::string text, std::optional<Color> color) {
 	lines_.push_back({std::move(text),color});
-	while( maxLines_ != 0 && lines_.size() > maxLines_ ) {
+	while( maxLines != 0 && lines_.size() > maxLines ) {
 		lines_.erase(lines_.begin());
 	}
 }
@@ -42,6 +56,14 @@ void TextArea::setLines(std::vector<std::string> lines) {
 void TextArea::clear() {
 	lines_.clear();
 	scroll_ = std::size_t(-1);
+}
+
+void TextArea::applyLineScroll(int moved) {
+	std::size_t last = maxScroll();
+	if( moved < 0 ) {
+		moved = 0;
+	}
+	scroll_ = std::size_t(moved) >= last ? std::size_t(-1) : std::size_t(moved);
 }
 
 std::vector<std::pair<std::string,Color>> TextArea::wrapped(Font const & font, int width) const {
@@ -93,70 +115,38 @@ void TextArea::paintWith(Canvas & canvas, Font const & font) const {
 				canvas.textOut(Point{.x = inner.leftTop.x,.y = top + metrics.ascent + int(i) * lineHeight},
 					text,font,color);
 			}
-	}
+		}
 
-	trackTop_ = inner.leftTop.y;
-	trackHeight_ = inner.rightBottom.y - inner.leftTop.y;
-	thumb_ = Rect{.leftTop = Point{.x = 0,.y = 0},.rightBottom = Point{.x = 0,.y = -1}};
-	if( parameters_.verticalScroll && last != 0 ) {
-		int thumbHeight = std::max(12,trackHeight_ * int(viewLines_) / int(contentLines_));
-		int travel = std::max(1,trackHeight_ - thumbHeight);
-		int y = trackTop_ + int(first) * travel / int(last);
-		thumb_ = Rect{
-			.leftTop = Point{.x = rect.rightBottom.x - 15,.y = y},
-			.rightBottom = Point{.x = rect.rightBottom.x - 9,.y = y + thumbHeight}
-		};
-		canvas.fillRect(thumb_,parameters_.scrollbarColor);
+	if( parameters_.verticalScroll ) {
+		bar_.paint(canvas,barState());
 	}
 }
 
 std::optional<Rect> TextArea::onMouseWheel(int lines, Point point) {
 	if( ! parameters_.verticalScroll || lines == 0 || ! contains(point) ) return std::nullopt;
-	std::size_t last = maxScroll();
-	if( last == 0 ) return std::nullopt;
-	int moved = int(firstVisible()) - lines * kWheelLines;
-	if( moved < 0 ) {
-		moved = 0;
-	}
-	if( std::size_t(moved) >= last ) {
-		scroll_ = std::size_t(-1);
-	} else {
-		scroll_ = std::size_t(moved);
-	}
+	if( maxScroll() == 0 ) return std::nullopt;
+	applyLineScroll(int(firstVisible()) - lines * kWheelLines);
 	return changed();
 }
 
 std::optional<Rect> TextArea::onMouseDown(MouseHits mouse, Point point) {
-	if( parameters_.verticalScroll && mouse.leftClick() && thumb_.contains(point) ) {
-		draggingThumb_ = true;
-		lastDragY_ = point.y;
+	if( parameters_.verticalScroll ) {
+		auto const state = barState();
+		if( bar_.hitTest(point,state) ) {
+			return bar_.onMouseDown(mouse,point,state);
+		}
 	}
 	return std::nullopt;
 }
 
 std::optional<Rect> TextArea::onMouseMove(MouseHits mouse, Point point) {
-	if( ! draggingThumb_ ) return std::nullopt;
-	int track = std::max(1,trackHeight_);
-	int movedLines = (point.y - lastDragY_) * int(contentLines_) / track;
-	lastDragY_ = point.y;
-	if( movedLines == 0 ) return std::nullopt;
-
-	std::size_t last = maxScroll();
-	int moved = int(firstVisible()) + movedLines;
-	if( moved < 0 ) {
-		moved = 0;
-	}
-	if( std::size_t(moved) >= last ) {
-		scroll_ = std::size_t(-1);
-	} else {
-		scroll_ = std::size_t(moved);
-	}
-	return changed();
+	if( ! parameters_.verticalScroll ) return std::nullopt;
+	return bar_.onMouseMove(mouse,point,barState());
 }
 
 std::optional<Rect> TextArea::onMouseUp(MouseHits mouse, Point point) {
-	draggingThumb_ = false;
-	return std::nullopt;
+	if( ! parameters_.verticalScroll ) return std::nullopt;
+	return bar_.onMouseUp(mouse,point);
 }
 
 }

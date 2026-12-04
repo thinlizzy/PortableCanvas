@@ -22,6 +22,9 @@ class Widget {
 
 // helpers for the region an event hook reports
 protected:
+	Widget() = default;
+	explicit Widget(Rect rect): rect_(rect) {}
+
 	std::optional<Rect> changed() const { return rect_; }
 	static std::optional<Rect> changedEverything() { return Rect{}; }
 
@@ -29,7 +32,7 @@ public:
 	virtual ~Widget() = default;
 
 	Rect rect() const { return rect_; }
-	virtual void setRect(Rect rect) { rect_ = rect; }
+	void setRect(Rect rect) { rect_ = rect; }
 
 	void setFont(Font const & font) { font_ = &font; }
 	Font const & fontOrDefault(Font const & fallback) const {

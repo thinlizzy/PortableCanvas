@@ -12,12 +12,12 @@
 #include "portablecanvas/Font.h"
 #include "portablecanvas/Rect.h"
 #include "portablecanvas/WindowEvents.h"
+#include "ScrollBar.h"
 #include "Widget.h"
 
 namespace pc {
 
 struct TextAreaParameters {
-	Rect rect;
 	Color textColor;
 	Color fillColor;
 	Color borderColor;
@@ -41,26 +41,28 @@ class TextArea: public Widget {
 
 	TextAreaParameters parameters_;
 	std::vector<Line> lines_;
-	std::size_t maxLines_ = 0;  // 0 keeps every line
 	// the first visible wrapped line; SIZE_MAX sticks the view to the newest
 	// lines, and every consumer clamps it into range
 	std::size_t scroll_ = std::size_t(-1);
-	bool draggingThumb_ = false;
-
-	// metrics cached by paintWith; the wheel and the thumb act outside painting
+	// configured in line units; its deltas are line deltas too
+	ScrollBar bar_;
+	// font-dependent metrics computed by paintWith; the wheel, the thumb and
+	// atBottom() need them outside painting, and only painting has the font
 	mutable std::size_t viewLines_ = 0;
 	mutable std::size_t contentLines_ = 0;
-	mutable Rect thumb_ = {};
-	mutable int trackTop_ = 0;
-	mutable int trackHeight_ = 0;
-	mutable int lastDragY_ = 0;
+
+	void applyLineScroll(int moved);
+	// the scrollbar's view in line units; painting fills in the metrics first
+	ScrollBarState barState() const;
 
 public:
-	explicit TextArea(TextAreaParameters parameters);
+	TextArea(Rect rect, TextAreaParameters parameters);
+
+	// 0 keeps every line
+	std::size_t maxLines = 0;
 
 	void setWordWrap(bool wrap) { parameters_.wordWrap = wrap; }
 	void setVerticalScroll(bool scroll) { parameters_.verticalScroll = scroll; }
-	void setMaxLines(std::size_t maxLines) { maxLines_ = maxLines; }
 
 	// a line color overrides the default one when present
 	void appendLine(std::string text, std::optional<Color> color = std::nullopt);
@@ -69,7 +71,6 @@ public:
 	std::size_t lineCount() const { return lines_.size(); }
 	bool atBottom() const { return scroll_ == std::size_t(-1) || scroll_ >= maxScroll(); }
 
-	void setRect(Rect rect) override;
 	void paintWith(Canvas & canvas, Font const & font) const override;
 	std::optional<Rect> onMouseWheel(int lines, Point point) override;
 	std::optional<Rect> onMouseDown(MouseHits mouse, Point point) override;

@@ -12,7 +12,6 @@
 namespace pc {
 
 struct LabelParameters {
-	Rect rect;
 	std::string text;
 	Color color;
 };
@@ -21,10 +20,9 @@ class Label: public Widget {
 	LabelParameters parameters_;
 
 public:
-	explicit Label(LabelParameters parameters);
+	Label(Rect rect, LabelParameters parameters);
 
 	void setText(std::string text) { parameters_.text = std::move(text); }
-	void setRect(Rect rect) override;
 	void paintWith(Canvas & canvas, Font const & font) const override;
 };
 

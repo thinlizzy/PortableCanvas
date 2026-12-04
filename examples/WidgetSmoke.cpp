@@ -19,13 +19,11 @@ int main() {
 	auto font = window.createFont(FontParameters{});
 	window.setFont(font);
 
-	Label label{ LabelParameters{
-		.rect = Rect::open(10_x + 10_y,200_w + 30_h),
+	Label label{ Rect::open(10_x + 10_y,200_w + 30_h), LabelParameters{
 		.text = "partial repaint smoke test",
 		.color = 255_r
 	} };
-	TextField field{ TextFieldParameters{
-		.rect = Rect::open(10_x + 60_y,300_w + 30_h),
+	TextField field{ Rect::open(10_x + 60_y,300_w + 30_h), TextFieldParameters{
 		.text = "type here",
 		.hint = "hint",
 		.textColor = 255_g,
@@ -35,15 +33,13 @@ int main() {
 		.fillColor = 32_g,
 		.caretColor = 255_r
 	} };
-	TextArea area{ TextAreaParameters{
-		.rect = Rect::open(10_x + 110_y,380_w + 120_h),
+	TextArea area{ Rect::open(10_x + 110_y,380_w + 120_h), TextAreaParameters{
 		.textColor = 255_g,
 		.fillColor = 16_g,
 		.borderColor = 96_g,
 		.scrollbarColor = 200_g
 	} };
-	Button button{ ButtonParameters{
-		.rect = Rect::open(10_x + 250_y,120_w + 30_h),
+	Button button{ Rect::open(10_x + 250_y,120_w + 30_h), ButtonParameters{
 		.label = "ok",
 		.textColor = 255_r,
 		.borderColor = 255_g,

@@ -12,12 +12,10 @@
 #include <functional>
 #include <optional>
 #include <string>
-#include <utility>
 
 namespace pc {
 
 struct TextFieldParameters {
-	Rect rect;
 	std::string text;
 	std::string hint;
 	Color textColor;
@@ -28,24 +26,41 @@ struct TextFieldParameters {
 	Color caretColor;
 };
 
+// a decorative symbol a field can draw beside its text
+enum class Glyph {
+	search,
+};
+
 // a single-line edit box; the caret blinks while the window timer runs
 class TextField: public Widget {
 	TextFieldParameters parameters_;
-	std::function<void()> onEnter_;
-	std::size_t cursor_ = 0;
-	bool focused_ = false;
-	bool caretVisible_ = false;
+	std::size_t cursor_;
+	bool focused_;
+	bool caretVisible_;
+
+protected:
+	TextFieldParameters & parameters();
+	TextFieldParameters const & parameters() const;
+	void fireChanged();
+
+private:
+	void paintGlyph(Canvas & canvas) const;
 
 public:
-	explicit TextField(TextFieldParameters parameters);
+	TextField(Rect rect, TextFieldParameters parameters);
 
-	void setOnEnter(std::function<void()> callback) { onEnter_ = std::move(callback); }
-	std::string const & text() const { return parameters_.text; }
+	// called when Enter is pressed in the field; defaults to a no-op stub
+	std::function<void()> onEnter = [] {};
+	// called whenever the typed text changes; defaults to a no-op stub
+	std::function<void(std::string_view)> onTextChanged = [](std::string_view) {};
+	// draws a fixed symbol near the field's right edge, e.g. a magnifier on
+	// a filter field; nullopt (the default) draws nothing
+	std::optional<Glyph> glyph;
+	std::string const & text() const;
 	void setText(std::string text);
-	void setRect(Rect rect) override;
 
-	bool focusable() const override { return true; }
-	bool needsTimer() const override { return true; }
+	bool focusable() const override;
+	bool needsTimer() const override;
 	void setFocused(bool focused) override;
 	std::optional<Rect> onTimer() override;
 

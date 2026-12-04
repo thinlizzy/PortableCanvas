@@ -58,3 +58,19 @@ cc_binary(
 		"//:pc",
 	],
 )
+
+cc_library(
+	name = "widget-gallery-lib",
+	srcs = ["WidgetGallery.cpp"],
+	deps = [
+		"//src/base",
+	],
+)
+
+cc_binary(
+	name = "WidgetGallery",
+	deps = [
+		":widget-gallery-lib",
+		"//:pc",
+	],
+)

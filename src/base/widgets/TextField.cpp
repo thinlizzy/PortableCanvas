@@ -19,25 +19,67 @@ namespace pc {
 namespace {
 
 constexpr int kPadding = 6;
+constexpr int kGlyphRadius = 4;
 
 }
 
-TextField::TextField(TextFieldParameters parameters):
-	parameters_(std::move(parameters))
+void TextField::paintGlyph(Canvas & canvas) const {
+	auto r = rect();
+	Point center{.x = r.rightBottom.x - 16,.y = (r.leftTop.y + r.rightBottom.y) / 2 - 2};
+	auto color = parameters_.textColor;
+	if( *glyph == Glyph::search ) {
+		canvas.line(Point{.x = center.x,.y = center.y - kGlyphRadius},Point{.x = center.x + kGlyphRadius,.y = center.y},color);
+		canvas.line(Point{.x = center.x + kGlyphRadius,.y = center.y},Point{.x = center.x,.y = center.y + kGlyphRadius},color);
+		canvas.line(Point{.x = center.x,.y = center.y + kGlyphRadius},Point{.x = center.x - kGlyphRadius,.y = center.y},color);
+		canvas.line(Point{.x = center.x - kGlyphRadius,.y = center.y},Point{.x = center.x,.y = center.y - kGlyphRadius},color);
+		canvas.line(
+			Point{.x = center.x + kGlyphRadius - 1,.y = center.y + kGlyphRadius - 1},
+			Point{.x = center.x + kGlyphRadius + 3,.y = center.y + kGlyphRadius + 3},
+			color);
+	}
+}
+
+TextField::TextField(Rect rect, TextFieldParameters parameters):
+	Widget(rect),
+	parameters_(std::move(parameters)),
+	cursor_(0),
+	focused_(false),
+	caretVisible_(false)
 {
-	Widget::setRect(parameters_.rect);
 	cursor_ = parameters_.text.size();
+}
+
+TextFieldParameters & TextField::parameters() {
+	return parameters_;
+}
+
+TextFieldParameters const & TextField::parameters() const {
+	return parameters_;
+}
+
+void TextField::fireChanged() {
+	onTextChanged(parameters_.text);
+}
+
+
+std::string const & TextField::text() const {
+	return parameters_.text;
+}
+
+bool TextField::focusable() const {
+	return true;
+}
+
+bool TextField::needsTimer() const {
+	return true;
 }
 
 void TextField::setText(std::string text) {
 	parameters_.text = std::move(text);
 	cursor_ = parameters_.text.size();
+	fireChanged();
 }
 
-void TextField::setRect(Rect rect) {
-	parameters_.rect = rect;
-	Widget::setRect(rect);
-}
 
 void TextField::setFocused(bool focused) {
 	focused_ = focused;
@@ -68,22 +110,27 @@ void TextField::paintWith(Canvas & canvas, Font const & font) const {
 		.leftTop = Point{.x = left,.y = rect.leftTop.y + 2},
 		.rightBottom = Point{.x = rect.rightBottom.x - kPadding,.y = rect.rightBottom.y - 2}
 	};
-	auto clip = canvas.clip(inner);
+	{
+		auto clip = canvas.clip(inner);
 
-	if( parameters_.text.empty() ) {
-		canvas.textOut(Point{.x = left,.y = baseline},parameters_.hint,font,parameters_.hintColor);
-	} else {
-		canvas.textOut(Point{.x = left,.y = baseline},parameters_.text,font,parameters_.textColor);
+		if( parameters_.text.empty() ) {
+			canvas.textOut(Point{.x = left,.y = baseline},parameters_.hint,font,parameters_.hintColor);
+		} else {
+			canvas.textOut(Point{.x = left,.y = baseline},parameters_.text,font,parameters_.textColor);
+		}
+
+		if( focused_ && caretVisible_ ) {
+			int caretX = left + font.measure(std::string_view(parameters_.text).substr(0,cursor_));
+			canvas.fillRect(
+				Rect{
+					.leftTop = Point{.x = caretX,.y = baseline - metrics.ascent},
+					.rightBottom = Point{.x = caretX + 1,.y = baseline + metrics.descent}
+				},
+				parameters_.caretColor);
+		}
 	}
-
-	if( focused_ && caretVisible_ ) {
-		int caretX = left + font.measure(std::string_view(parameters_.text).substr(0,cursor_));
-		canvas.fillRect(
-			Rect{
-				.leftTop = Point{.x = caretX,.y = baseline - metrics.ascent},
-				.rightBottom = Point{.x = caretX + 1,.y = baseline + metrics.descent}
-			},
-			parameters_.caretColor);
+	if( glyph ) {
+		paintGlyph(canvas);
 	}
 }
 
@@ -101,12 +148,14 @@ std::optional<Rect> TextField::onKeyDown(Key key, KeyModifiers modifiers) {
 				std::size_t start = Utf8::previousCodePoint(parameters_.text,cursor_);
 				parameters_.text.erase(start,cursor_ - start);
 				cursor_ = start;
+				fireChanged();
 			}
 			return changed();
 		case Key::deleteKey:
 			if( cursor_ < parameters_.text.size() ) {
 				std::size_t end = Utf8::nextCodePoint(parameters_.text,cursor_);
 				parameters_.text.erase(cursor_,end - cursor_);
+				fireChanged();
 			}
 			return changed();
 		case Key::left:
@@ -123,9 +172,7 @@ std::optional<Rect> TextField::onKeyDown(Key key, KeyModifiers modifiers) {
 			return changed();
 		case Key::enter:
 		case Key::numpadEnter:
-			if( onEnter_ ) {
-				onEnter_();
-			}
+			onEnter();
 			return std::nullopt;
 		default:
 			return std::nullopt;
@@ -138,6 +185,7 @@ std::optional<Rect> TextField::onChar(std::uint32_t codePoint) {
 	if( encoded.empty() ) return std::nullopt;
 	parameters_.text.insert(cursor_,encoded);
 	cursor_ += encoded.size();
+	fireChanged();
 	return changed();
 }
 }

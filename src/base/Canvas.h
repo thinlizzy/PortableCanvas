@@ -35,6 +35,8 @@ public:
 
 	virtual Canvas & line(Point p1, Point p2, Color color) = 0;
 
+	// the 1px border inside the rect: it paints the rect's edge pixels, so a
+	// fillRect of the same rect and this outline cover exactly the same area
 	virtual Canvas & rectangle(Rect rect, Color color) = 0;
 
 	virtual Canvas & fillRect(Rect rect, Color color) = 0;

@@ -11,15 +11,21 @@
 
 namespace pc {
 
-Button::Button(ButtonParameters parameters):
+Button::Button(Rect rect, ButtonParameters parameters):
+	Widget(rect),
 	parameters_(std::move(parameters))
-{
-	Widget::setRect(parameters_.rect);
+{}
+
+void Button::setLabel(std::string label) {
+	parameters_.label = std::move(label);
 }
 
-void Button::setRect(Rect rect) {
-	parameters_.rect = rect;
-	Widget::setRect(rect);
+void Button::setEnabled(bool enabled) {
+	parameters_.enabled = enabled;
+}
+
+bool Button::focusable() const {
+	return true;
 }
 
 void Button::paintWith(Canvas & canvas, Font const & font) const {
@@ -50,8 +56,8 @@ std::optional<Rect> Button::onMouseMove(MouseHits mouse, Point point) {
 std::optional<Rect> Button::onMouseUp(MouseHits mouse, Point point) {
 	bool activate = pressed_ && parameters_.enabled && mouse.leftClick() && contains(point);
 	pressed_ = false;
-	if( activate && onClick_ ) {
-		onClick_();
+	if( activate ) {
+		onClick();
 	}
 	// the user's click handler may move or grow other widgets
 	return changedEverything();
@@ -60,9 +66,7 @@ std::optional<Rect> Button::onMouseUp(MouseHits mouse, Point point) {
 std::optional<Rect> Button::onKeyDown(Key key, KeyModifiers modifiers) {
 	if( ! parameters_.enabled ) return std::nullopt;
 	if( key == Key::enter || key == Key::numpadEnter || key == Key::space ) {
-		if( onClick_ ) {
-			onClick_();
-		}
+		onClick();
 		return changedEverything();
 	}
 	return std::nullopt;

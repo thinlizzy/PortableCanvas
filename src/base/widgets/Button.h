@@ -10,12 +10,10 @@
 #include <functional>
 #include <optional>
 #include <string>
-#include <utility>
 
 namespace pc {
 
 struct ButtonParameters {
-	Rect rect;
 	std::string label;
 	Color textColor;
 	Color borderColor;
@@ -26,24 +24,21 @@ struct ButtonParameters {
 
 class Button: public Widget {
 	ButtonParameters parameters_;
-	std::function<void()> onClick_;
 	bool pressed_ = false;
 	bool focused_ = false;
 
 public:
-	explicit Button(ButtonParameters parameters);
+	Button(Rect rect, ButtonParameters parameters);
 
-	Button & setOnClick(std::function<void()> onClick) {
-		onClick_ = std::move(onClick);
-		return *this;
-	}
+	// called when the button is activated; defaults to a no-op stub, so it
+	// is always callable
+	std::function<void()> onClick = [] {};
 
-	void setLabel(std::string label) { parameters_.label = std::move(label); }
-	void setEnabled(bool enabled) { parameters_.enabled = enabled; }
-	void setRect(Rect rect) override;
+	void setLabel(std::string label);
+	void setEnabled(bool enabled);
 
 	void paintWith(Canvas & canvas, Font const & font) const override;
-	bool focusable() const override { return true; }
+	bool focusable() const override;
 	void setFocused(bool focused) override;
 	std::optional<Rect> onMouseDown(MouseHits mouse, Point point) override;
 	std::optional<Rect> onMouseMove(MouseHits mouse, Point point) override;

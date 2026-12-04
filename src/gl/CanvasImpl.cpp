@@ -43,24 +43,44 @@ CanvasImpl & CanvasImpl::line(Point p1, Point p2, Color color) {
 }
 
 CanvasImpl & CanvasImpl::rectangle(Rect rect, Color color) {
+	// a 1px line centered on an integer grid line straddles two pixel rows
+	// and gets its outer half eaten by the widget's clip, so the loop runs
+	// through the centers of the edge pixels instead: each edge then covers
+	// exactly one row/column of the border, matching fillRect's
+	// right-bottom-exclusive convention
+	if( rect.rightBottom.x <= rect.leftTop.x || rect.rightBottom.y <= rect.leftTop.y ) {
+		return *this;
+	}
+	float left = rect.leftTop.x + 0.5f;
+	float top = rect.leftTop.y + 0.5f;
+	float right = rect.rightBottom.x - 0.5f;
+	float bottom = rect.rightBottom.y - 0.5f;
 	glBegin(GL_LINE_LOOP);
 	glColor3ub(color.r,color.g,color.b);
-	glVertex2i(rect.leftTop.x,rect.leftTop.y);
-	glVertex2i(rect.rightBottom.x,rect.leftTop.y);
-	glVertex2i(rect.rightBottom.x,rect.rightBottom.y);
-	glVertex2i(rect.leftTop.x,rect.rightBottom.y);
+	glVertex2f(left,top);
+	glVertex2f(right,top);
+	glVertex2f(right,bottom);
+	glVertex2f(left,bottom);
 	glEnd();
 	return *this;
 }
 
 CanvasImpl & CanvasImpl::fillRect(Rect rect, Color color) {
+	bool const blended = color.a < 255;
+	if( blended ) {
+		glEnable(GL_BLEND);
+		glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
+	}
 	glBegin(GL_QUADS);
-	glColor3ub(color.r,color.g,color.b);
+	glColor4ub(color.r,color.g,color.b,color.a);
 	glVertex2i(rect.leftTop.x,rect.leftTop.y);
 	glVertex2i(rect.rightBottom.x,rect.leftTop.y);
 	glVertex2i(rect.rightBottom.x,rect.rightBottom.y);
 	glVertex2i(rect.leftTop.x,rect.rightBottom.y);
 	glEnd();
+	if( blended ) {
+		glDisable(GL_BLEND);
+	}
 	return *this;
 }
 

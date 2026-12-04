@@ -10,16 +10,10 @@
 
 namespace pc {
 
-Label::Label(LabelParameters parameters):
+Label::Label(Rect rect, LabelParameters parameters):
+	Widget(rect),
 	parameters_(std::move(parameters))
-{
-	Widget::setRect(parameters_.rect);
-}
-
-void Label::setRect(Rect rect) {
-	parameters_.rect = rect;
-	Widget::setRect(rect);
-}
+{}
 
 void Label::paintWith(Canvas & canvas, Font const & font) const {
 	auto rect = this->rect();
