@@ -258,10 +258,31 @@ e.g. `Color.h`, already use spaces — leave them).
   written `} else {`, so the braced `if` body it follows closes on the same
   line as the `else`. An `else if` keeps the usual line break: it goes on its
   own line after the closing brace of the preceding block.
-- Function declarations and definitions put a space after the comma between
-  parameters (`func(int x, bool y)`), while calls do not (`func(10,false)`).
-- A braced initialization that does not fit on one line breaks the line after
-  the opening brace, and the closing brace goes on its own line.
+- Function and lambda declarations and definitions put a space after the comma
+  between parameters (`void func(int a, bool b);`, `[](int a, bool b) { ... }`),
+  while calls do not (`func(1,false);`).
+- When a line is too long and must break, break it at the first opening
+  parenthesis, brace or bracket — never in the middle of an argument or
+  expression. Each argument or element goes on its own line exactly one
+  indentation level deeper, and the closing delimiter on its own line at the
+  construct's own indentation. A braced initialization that does not fit on one
+  line breaks the line after the opening brace, and the closing brace goes on
+  its own line.
+- Designated initializers put a space after the opening brace, after each
+  comma and before the closing brace: `T{ .a = 1, .b = 2 }`, not
+  `T{.a = 1,.b = 2}`. When one must break, each designated member goes on its
+  own line and the closing brace on its own line.
+- Braces are used to initialize an object only with designated initializers.
+  Constructor calls always use parentheses: `T(1,2)`, `T name(1,2);`, not
+  `T{1,2}` or `T name{1,2};`. Types initialized from an element list with no
+  designations available (e.g. `std::vector<int>`) are the exception; when a
+  constructor overload could silently match, build such containers with
+  `push_back` instead.
+- Enumerations, array constants and initializer lists put a space after each
+  comma and end with a trailing comma: `enum class Suit { clubs, spades, };`,
+  `T const values[] = { 1, 2, 3, };`. When such a list breaks, the line-break
+  rule applies (one element per line, closing delimiter on its own line) and
+  the last element keeps its trailing comma.
 - Avoid raw pointers when possible; use references, values or `std::optional`
   for ownership-free state, and `observer_ptr` when an observer is needed.
 - Prefer `std::unordered_map` over `std::map` when a container only needs key

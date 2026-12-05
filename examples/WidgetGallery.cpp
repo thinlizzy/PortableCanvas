@@ -16,13 +16,13 @@ using namespace pc::literals;
 
 namespace {
 
-const Color bg{20,22,28};
-const Color panel{30,34,42};
-const Color panelAlt{40,44,52};
-const Color ink{220,220,220};
-const Color dimInk{140,140,140};
-const Color accent{255,210,90};
-const Color notice{120,220,160};
+const Color bg(20,22,28);
+const Color panel(30,34,42);
+const Color panelAlt(40,44,52);
+const Color ink(220,220,220);
+const Color dimInk(140,140,140);
+const Color accent(255,210,90);
+const Color notice(120,220,160);
 
 // a direct ScrollView subclass: stripes in content coordinates, scrolling
 // with the wheel or its own scrollbar
@@ -35,12 +35,12 @@ class Stripes: public ScrollView {
 		for( auto i = first; i <= last; ++ i ) {
 			auto y = vp.leftTop.y + int(i * stripeHeight - scrollOffset());
 			auto stripe = Rect{
-				.leftTop = Point{.x = vp.leftTop.x,.y = y},
-				.rightBottom = Point{.x = vp.rightBottom.x,.y = y + int(stripeHeight)}
+				.leftTop = Point{ .x = vp.leftTop.x, .y = y },
+				.rightBottom = Point{ .x = vp.rightBottom.x, .y = y + int(stripeHeight) }
 			};
 			canvas.fillRect(stripe,i % 2 ? panelAlt : panel);
 			auto metrics = font.metrics();
-			canvas.textOut(Point{.x = vp.leftTop.x + 6,.y = y + metrics.ascent},
+			canvas.textOut(Point{ .x = vp.leftTop.x + 6, .y = y + metrics.ascent },
 				"stripe " + std::to_string(i),font,dimInk);
 		}
 	}
@@ -59,7 +59,10 @@ public:
 // cannot show: raw key, mouse, wheel, timer and close events
 int main() {
 	Application application;
-	auto & window = application.createWindow(WindowParameters{ .dimensions = 900_w + 600_h, .name = "WIDGET GALLERY" });
+	auto & window = application.createWindow(WindowParameters{
+		.dimensions = 900_w + 600_h,
+		.name = "WIDGET GALLERY"
+	});
 
 	auto font = window.createFont(FontParameters{});
 	window.setFont(font);
@@ -70,69 +73,93 @@ int main() {
 		canvas.fillRect(area,bg);
 	});
 
-	TextArea log{ Rect::open(580_x + 12_y,308_w + 540_h), TextAreaParameters{
-		.textColor = ink,
-		.fillColor = panel,
-		.borderColor = 70_g,
-		.scrollbarColor = 130_g,
-		.alignBottom = true
-	} };
+	TextArea log(
+		Rect::open(580_x + 12_y,308_w + 540_h),
+		TextAreaParameters{
+			.textColor = ink,
+			.fillColor = panel,
+			.borderColor = 70_g,
+			.scrollbarColor = 130_g,
+			.alignBottom = true
+		}
+	);
 	log.maxLines = 300;
 	auto show = [&log](std::string line, Color color) {
 		log.appendLine(std::move(line),color);
 	};
 
-	Label title{ Rect::open(12_x + 8_y,400_w + 22_h), LabelParameters{
-		.text = "PortableCanvas widget gallery (Tab cycles focus)",
-		.color = accent
-	} };
-	Label status{ Rect::open(12_x + 566_y,480_w + 22_h), LabelParameters{
-		.text = "move the mouse",
-		.color = dimInk
-	} };
-	Label echo{ Rect::open(12_x + 162_y,380_w + 20_h), LabelParameters{
-		.text = "the text field mirror",
-		.color = dimInk
-	} };
-	Label clock{ Rect::open(12_x + 34_y,180_w + 22_h), LabelParameters{
-		.text = "tick 0",
-		.color = dimInk
-	} };
+	Label title(
+		Rect::open(12_x + 8_y,400_w + 22_h),
+		LabelParameters{
+			.text = "PortableCanvas widget gallery (Tab cycles focus)",
+			.color = accent
+		}
+	);
+	Label status(
+		Rect::open(12_x + 566_y,480_w + 22_h),
+		LabelParameters{
+			.text = "move the mouse",
+			.color = dimInk
+		}
+	);
+	Label echo(
+		Rect::open(12_x + 162_y,380_w + 20_h),
+		LabelParameters{
+			.text = "the text field mirror",
+			.color = dimInk
+		}
+	);
+	Label clock(
+		Rect::open(12_x + 34_y,180_w + 22_h),
+		LabelParameters{
+			.text = "tick 0",
+			.color = dimInk
+		}
+	);
 
 	int clicks = 0;
 	bool clickerEnabled = true;
-	Button clicker{ Rect::open(12_x + 64_y,120_w + 28_h), ButtonParameters{
-		.label = "click me",
-		.textColor = ink,
-		.borderColor = 90_g,
-		.fillColor = panel,
-		.focusedBorderColor = accent
-	} };
+	Button clicker(
+		Rect::open(12_x + 64_y,120_w + 28_h),
+		ButtonParameters{
+			.label = "click me",
+			.textColor = ink,
+			.borderColor = 90_g,
+			.fillColor = panel,
+			.focusedBorderColor = accent
+		}
+	);
 	clicker.onClick = [&] {
 		show("button clicked " + std::to_string(++clicks) + " time(s)",notice);
 	};
-	Button toggle{ Rect::open(144_x + 64_y,148_w + 28_h), ButtonParameters{
-		.label = "disable / enable",
-		.textColor = ink,
-		.borderColor = 90_g,
-		.fillColor = panel,
-		.focusedBorderColor = accent
-	} };
+	Button toggle(
+		Rect::open(144_x + 64_y,148_w + 28_h),
+		ButtonParameters{
+			.label = "disable / enable",
+			.textColor = ink,
+			.borderColor = 90_g,
+			.fillColor = panel,
+			.focusedBorderColor = accent
+		}
+	);
 	toggle.onClick = [&] {
 		clickerEnabled = ! clickerEnabled;
 		clicker.setEnabled(clickerEnabled);
 		show("clicker " + std::string(clickerEnabled ? "enabled" : "disabled"),notice);
 	};
 
-	TextField name{ Rect::open(12_x + 100_y,380_w + 26_h), TextFieldParameters{
-		.hint = "onTextChanged fires while typing, onEnter on Enter",
-		.textColor = ink,
-		.hintColor = 110_g,
-		.borderColor = 70_g,
-		.focusedBorderColor = accent,
-		.fillColor = panel,
-		.caretColor = accent
-	} };
+	TextField name(
+		Rect::open(12_x + 100_y,380_w + 26_h),
+		TextFieldParameters{
+			.hint = "onTextChanged fires while typing, onEnter on Enter",
+			.textColor = ink,
+			.hintColor = 110_g,
+			.borderColor = 70_g,
+			.focusedBorderColor = accent,
+			.fillColor = panel,
+			.caretColor = accent
+		}
+	);
 	name.onTextChanged = [&](std::string_view text) {
 		echo.setText(std::string(text));
 		// the field only repaints itself; mirror changes need their own region
@@ -142,35 +169,49 @@ int main() {
 		show("Enter pressed in the text field",notice);
 	};
 
-	TextField search{ Rect::open(12_x + 132_y,380_w + 26_h), TextFieldParameters{
-		.hint = "a field with a glyph",
-		.textColor = ink,
-		.hintColor = 110_g,
-		.borderColor = 70_g,
-		.focusedBorderColor = accent,
-		.fillColor = panel,
-		.caretColor = accent
-	} };
+	TextField search(
+		Rect::open(12_x + 132_y,380_w + 26_h),
+		TextFieldParameters{
+			.hint = "a field with a glyph",
+			.textColor = ink,
+			.hintColor = 110_g,
+			.borderColor = 70_g,
+			.focusedBorderColor = accent,
+			.fillColor = panel,
+			.caretColor = accent
+		}
+	);
 	search.glyph = Glyph::search;
 
-	ListView list{ Rect::open(12_x + 188_y,250_w + 166_h), ScrollViewParameters{
-		.fillColor = panel,
-		.borderColor = 70_g,
-		.textColor = ink
-	} };
+	ListView list(
+		Rect::open(12_x + 188_y,250_w + 166_h),
+		ScrollViewParameters{
+			.fillColor = panel,
+			.borderColor = 70_g,
+			.textColor = ink
+		}
+	);
 	list.rowHeight = 24;
 	list.headerHeight = 22;
 	list.setLines(25);
 	list.drawHeader = [&](Canvas & canvas, Font const & rowFont, Rect headerArea) {
 		canvas.fillRect(headerArea,panelAlt);
 		auto metrics = rowFont.metrics();
-		canvas.textOut(Point{.x = headerArea.leftTop.x + 6,.y = headerArea.leftTop.y + metrics.ascent},
-			"rows: click selects, Enter activates",rowFont,dimInk);
+		canvas.textOut(
+			Point{ .x = headerArea.leftTop.x + 6, .y = headerArea.leftTop.y + metrics.ascent },
+			"rows: click selects, Enter activates",
+			rowFont,
+			dimInk
+		);
 	};
 	list.drawRow = [&](Canvas & canvas, Font const & rowFont, auto const & row, std::size_t index) {
 		auto metrics = rowFont.metrics();
-		canvas.textOut(Point{.x = row.rect.leftTop.x + 6,.y = row.rect.leftTop.y + metrics.ascent},
-			"row " + std::to_string(index),rowFont,row.selected ? accent : ink);
+		canvas.textOut(
+			Point{ .x = row.rect.leftTop.x + 6, .y = row.rect.leftTop.y + metrics.ascent },
+			"row " + std::to_string(index),
+			rowFont,
+			row.selected ? accent : ink
+		);
 	};
 	list.onSelectionChanged = [&](std::size_t index) {
 		show("selection -> row " + std::to_string(index),notice);
@@ -179,25 +220,35 @@ int main() {
 		show("activated row " + std::to_string(index),notice);
 	};
 
-	Stripes stripes{ Rect::open(272_x + 188_y,120_w + 166_h), ScrollViewParameters{
-		.fillColor = panel,
-		.borderColor = 70_g
-	} };
+	Stripes stripes(
+		Rect::open(272_x + 188_y,120_w + 166_h),
+		ScrollViewParameters{
+			.fillColor = panel,
+			.borderColor = 70_g
+		}
+	);
 
-	IconGridView grid{ Rect::open(12_x + 366_y,480_w + 188_h), IconGridViewParameters{
-		.headerHeight = 22,
-		.cellWidth = 112,
-		.cellHeight = 70,
-		.iconSize = 34,
-		.slotColor = panelAlt,
-		.selectedColor = accent
-	} };
-	grid.setLabels({"alpha","beta","gamma","delta","epsilon","zeta"});
+	IconGridView grid(
+		Rect::open(12_x + 366_y,480_w + 188_h),
+		IconGridViewParameters{
+			.headerHeight = 22,
+			.cellWidth = 112,
+			.cellHeight = 70,
+			.iconSize = 34,
+			.slotColor = panelAlt,
+			.selectedColor = accent
+		}
+	);
+	grid.setLabels({ "alpha", "beta", "gamma", "delta", "epsilon", "zeta", });
 	grid.drawHeader = [&](Canvas & canvas, Font const & rowFont, Rect headerArea) {
 		canvas.fillRect(headerArea,panelAlt);
 		auto metrics = rowFont.metrics();
-		canvas.textOut(Point{.x = headerArea.leftTop.x + 6,.y = headerArea.leftTop.y + metrics.ascent},
-			"cells: no icons (imageForIndex -> nullptr), decorate paints them",rowFont,dimInk);
+		canvas.textOut(
+			Point{ .x = headerArea.leftTop.x + 6, .y = headerArea.leftTop.y + metrics.ascent },
+			"cells: no icons (imageForIndex -> nullptr), decorate paints them",
+			rowFont,
+			dimInk
+		);
 	};
 	// no image assets: imageForIndex keeps its nullptr stub and decorate draws
 	// a colored slab into each icon slot instead
@@ -228,7 +279,8 @@ int main() {
 
 	// raw window events: the widgets still receive and consume them first
 	window.onKeyDown([&](Key key, KeyModifiers modifiers) {
-		show("keydown " + std::string(modifiers.controlPressed ? "ctrl " : "") + std::to_string(int(key)),dimInk);
+		std::string prefix = modifiers.controlPressed ? "ctrl " : "";
+		show("keydown " + prefix + std::to_string(int(key)),dimInk);
 	});
 	window.onChar([&](std::uint32_t) {
 		// typing into the focused field; not logged to keep the log readable
@@ -239,8 +291,8 @@ int main() {
 		window.invalidate(status.rect());
 	});
 	window.onMouseUp([&](MouseHits mouse, Point point) {
-		show("mouse up at " + std::to_string(point.x) + "," + std::to_string(point.y)
-			+ (mouse.leftClick() ? " (left)" : mouse.rightClick() ? " (right)" : ""),dimInk);
+		std::string button = mouse.leftClick() ? " (left)" : mouse.rightClick() ? " (right)" : "";
+		show("mouse up at " + std::to_string(point.x) + "," + std::to_string(point.y) + button,dimInk);
 	});
 	window.onMouseWheel([&](int lines, Point) {
 		show("wheel " + std::to_string(lines),dimInk);
