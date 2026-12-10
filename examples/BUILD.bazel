@@ -2,75 +2,91 @@ load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
 load("@rules_cc//cc:cc_library.bzl", "cc_library")
 
 cc_library(
-	name = "simple-example-lib",
-	srcs = ["SimpleExample.cpp"],
-	deps = [
-		"//src/base",
-	],
+    name = "simple-example-lib",
+    srcs = ["SimpleExample.cpp"],
+    deps = [
+        "//src/base",
+    ],
 )
 
 cc_binary(
-	name = "SimpleExample",
-	deps = [
-		":simple-example-lib",
-		"//:pc",
-	],
+    name = "SimpleExample",
+    deps = [
+        ":simple-example-lib",
+        "//:pc",
+    ],
 )
 
 cc_library(
-	name = "image-example-lib",
-	srcs = [
-		"ImageExample.cpp",
-		"stb_image.h",
-	],
-	deps = [
-		"//src/base",
-	],
-	defines = [
-		# goes back 5: examples + 4 more paths
-			"BAZEL_DATA_PATH=../../../../../examples/",
-		],
+    name = "image-example-lib",
+    srcs = [
+        "ImageExample.cpp",
+        "stb_image.h",
+    ],
+    defines = [
+        # goes back 5: examples + 4 more paths
+        "BAZEL_DATA_PATH=../../../../../examples/",
+    ],
+    deps = [
+        "//src/base",
+    ],
 )
 
 cc_binary(
-	name = "ImageExample",
-	deps = [
-		":image-example-lib",
-		"//:pc",
-	],
-	data = [
-		"hearts.png",
-	],
+    name = "ImageExample",
+    data = [
+        "hearts.png",
+    ],
+    deps = [
+        ":image-example-lib",
+        "//:pc",
+    ],
 )
 
 cc_library(
-	name = "widget-smoke-lib",
-	srcs = ["WidgetSmoke.cpp"],
-	deps = [
-		"//src/base",
-	],
+    name = "widget-smoke-lib",
+    srcs = ["WidgetSmoke.cpp"],
+    deps = [
+        "//src/base",
+    ],
 )
 
 cc_binary(
-	name = "WidgetSmoke",
-	deps = [
-		":widget-smoke-lib",
-		"//:pc",
-	],
+    name = "WidgetSmoke",
+    deps = [
+        ":widget-smoke-lib",
+        "//:pc",
+    ],
 )
 
 cc_library(
-	name = "widget-gallery-lib",
-	srcs = ["WidgetGallery.cpp"],
-	deps = [
-		"//src/base",
-	],
+    name = "surface-smoke-lib",
+    srcs = ["SurfaceSmoke.cpp"],
+    deps = [
+        "//src/base",
+    ],
 )
 
 cc_binary(
-	name = "WidgetGallery",
-	deps = [
-		":widget-gallery-lib",
-		"//:pc",
-	],
+    name = "SurfaceSmoke",
+    deps = [
+        ":surface-smoke-lib",
+        "//:pc",
+    ],
+)
+
+cc_library(
+    name = "widget-gallery-lib",
+    srcs = ["WidgetGallery.cpp"],
+    deps = [
+        "//src/base",
+    ],
+)
+
+cc_binary(
+    name = "WidgetGallery",
+    deps = [
+        ":widget-gallery-lib",
+        "//:pc",
+    ],
 )

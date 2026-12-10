@@ -1,11 +1,21 @@
 #include "CanvasImpl.h"
+#include "GlExt.h"
 #include "OpenGL.h"
 #include <algorithm>
 #include <optional>
 
 namespace pc {
 
-CanvasImpl::CanvasImpl(std::optional<Rect> update) {
+CanvasImpl::CanvasImpl(std::optional<Rect> update): offscreen(false) {
+	applyUpdate(update);
+	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+}
+
+CanvasImpl::CanvasImpl(Offscreen, std::optional<Rect> update): offscreen(true) {
+	applyUpdate(update);
+}
+
+void CanvasImpl::applyUpdate(std::optional<Rect> update) {
 	// with double buffering the back buffer keeps the previous frame outside
 	// the update region, so it must be kept intact: the region acts as the
 	// frame's implicit clip and neither the clear nor any draw may touch
@@ -14,13 +24,19 @@ CanvasImpl::CanvasImpl(std::optional<Rect> update) {
 		clips_.push_back(*update);
 		applyClip();
 	}
-	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 }
 
 CanvasImpl::~CanvasImpl() {
+	if( offscreen ) {
+		return;
+	}
 	// the scissor of a clipped frame would otherwise leak into the next
 	// canvas built on this context
 	glDisable(GL_SCISSOR_TEST);
+}
+
+void CanvasImpl::syncClip() {
+	applyClip();
 }
 
 CanvasImpl & CanvasImpl::textOut(Point p, std::string_view text, Font const & font, Color color) {
@@ -69,7 +85,7 @@ CanvasImpl & CanvasImpl::fillRect(Rect rect, Color color) {
 	bool const blended = color.a < 255;
 	if( blended ) {
 		glEnable(GL_BLEND);
-		glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
+		GlExt::instance().blendStandard();
 	}
 	glBegin(GL_QUADS);
 	glColor4ub(color.r,color.g,color.b,color.a);
@@ -100,20 +116,41 @@ CanvasImpl & CanvasImpl::drawImage(Point p, float scale, Image const & image) {
 }
 
 CanvasImpl & CanvasImpl::drawImage(Rect r, Image const & image) {
+	// the blend factors depend on the texture's alpha convention: a
+	// premultiplied texture must not be scaled by its alpha a second time
+	auto const & ext = GlExt::instance();
+	bool const blendWas = glIsEnabled(GL_BLEND) != GL_FALSE;
+	bool const premultiplied = image.impl->premultiplied();
+	glEnable(GL_BLEND);
+	if( premultiplied ) {
+		glBlendFunc(GL_ONE,GL_ONE_MINUS_SRC_ALPHA);
+	} else {
+		ext.blendStandard();
+	}
 	glEnable(GL_TEXTURE_2D);
 	glBindTexture(GL_TEXTURE_2D,image.impl->textureId());
 	glColor4f(1.0,1.0,1.0,1.0); // TODO remove glColor4f() when figuring out how to do it
+	// a bottom-up texture keeps its visual top edge at t = 1
+	auto const flipped = image.impl->bottomUp();
+	auto const vTop = flipped ? 1.f : 0.f;
+	auto const vBottom = flipped ? 0.f : 1.f;
 	glBegin(GL_QUADS);
-	glTexCoord2f(0.f,0.f),
+	glTexCoord2f(0.f,vTop),
 	glVertex2i(r.leftTop.x,r.leftTop.y);
-	glTexCoord2f(1.f,0.f),
+	glTexCoord2f(1.f,vTop),
 	glVertex2i(r.rightBottom.x,r.leftTop.y);
-	glTexCoord2f(1.f,1.f),
+	glTexCoord2f(1.f,vBottom),
 	glVertex2i(r.rightBottom.x,r.rightBottom.y);
-	glTexCoord2f(0.f,1.f),
+	glTexCoord2f(0.f,vBottom),
 	glVertex2i(r.leftTop.x,r.rightBottom.y);
 	glEnd();
 	glDisable(GL_TEXTURE_2D);
+	if( premultiplied ) {
+		ext.blendStandard();
+	}
+	if( ! blendWas ) {
+		glDisable(GL_BLEND);
+	}
 	return *this;
 }
 

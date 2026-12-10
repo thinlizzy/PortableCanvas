@@ -5,6 +5,10 @@
 
 namespace pc {
 
+// the display-list text path of the Win32 contexts, shared with the
+// offscreen surface canvas
+void win32BitmapTextOut(Point p, std::string_view text, Color color);
+
 class Win32CanvasImpl: public CanvasImpl {
 protected:
 	void swapBuffers() override;

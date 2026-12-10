@@ -1,4 +1,5 @@
 #include "Win32CanvasImpl.h"
+#include "Win32SurfaceImpl.h"
 #include "FontImpl.h"
 #include "GlContext.h"
 #include "ImageImpl.h"
@@ -6,6 +7,7 @@
 #include "src/base/Dimensions.h"
 #include "src/base/Point.h"
 #include "src/base/Rect.h"
+#include "src/base/Surface.h"
 #include "windows_error.h"
 #include <cstdint>
 #include <cstdlib>
@@ -457,6 +459,11 @@ Image WindowImpl::createImage(Dimensions dimensions, BytesPerPixel bpp, ImageBuf
 Font WindowImpl::createFont(FontParameters const & parameters) {
 	if( ! gl ) throw std::runtime_error("window has no OpenGL context");
 	return Font(std::make_unique<FontImpl>(gl,parameters));
+}
+
+Surface WindowImpl::createSurface(Dimensions dimensions) {
+	if( ! gl ) throw std::runtime_error("window has no OpenGL context");
+	return Surface(std::make_unique<Win32SurfaceImpl>(gl,dimensions));
 }
 
 }

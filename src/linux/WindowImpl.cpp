@@ -3,10 +3,12 @@
 #include "GlContext.h"
 #include "ImageImpl.h"
 #include "LinuxCanvasImpl.h"
+#include "LinuxSurfaceImpl.h"
 #include "linux_error.h"
 #include "src/base/CallBeforeExit.h"
 #include "src/base/Point.h"
 #include "src/base/Rect.h"
+#include "src/base/Surface.h"
 #include "src/base/Utf8.h"
 #include "src/gl/OpenGL.h"
 
@@ -458,6 +460,11 @@ Image WindowImpl::createImage(Dimensions dimensions, BytesPerPixel bpp, ImageBuf
 Font WindowImpl::createFont(FontParameters const & parameters) {
 	if( ! gl ) throw std::runtime_error("window has no OpenGL context");
 	return Font(std::make_unique<FontImpl>(gl,parameters));
+}
+
+Surface WindowImpl::createSurface(Dimensions dimensions) {
+	if( ! gl ) throw std::runtime_error("window has no OpenGL context");
+	return Surface(std::make_unique<LinuxSurfaceImpl>(gl,dimensions));
 }
 
 }

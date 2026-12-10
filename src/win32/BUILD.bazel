@@ -3,16 +3,16 @@ load("@rules_cc//cc:cc_library.bzl", "cc_library")
 package(default_visibility = ["//visibility:public"])
 
 cc_library(
-	name = "win32",
-	srcs = glob([
-		"*.cpp",
-	]),
-	hdrs = glob([
-		"*.h",
-	]),
-	deps = [
-		"//src/base",
-			"//src/gl",
-		"@win32_libs//:win32",
-	],
+    name = "win32",
+    srcs = glob([
+        "*.cpp",
+    ]),
+    hdrs = glob([
+        "*.h",
+    ]),
+    deps = [
+        "//src/base",
+        "//src/gl",
+        "@win32_libs//:win32",
+    ],
 )

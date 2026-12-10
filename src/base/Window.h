@@ -5,6 +5,7 @@
 #include "FontParameters.h"
 #include "Image.h"
 #include "Rect.h"
+#include "Surface.h"
 #include "WindowEvents.h"
 #include "widgets/Widget.h"
 #include <cstddef>
@@ -59,6 +60,11 @@ public:
 
 	Image createImage(Dimensions dimensions, BytesPerPixel bpp, ImageBuffer bytes);
 	Font createFont(FontParameters const & parameters);
+
+	// an offscreen RGBA canvas cleared to transparent, whose image() can be
+	// drawn by this window's canvases; throws when the driver has no
+	// framebuffer support
+	Surface createSurface(Dimensions dimensions);
 };
 
 }

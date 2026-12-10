@@ -1,4 +1,5 @@
 #include "GlContext.h"
+#include "src/gl/GlExt.h"
 #include "src/gl/OpenGL.h"
 
 #include <GL/glxext.h>
@@ -93,9 +94,11 @@ GlContext::GlContext(Display * display, Window window, GLXFBConfig config):
 
 void GlContext::init() {
 	withCurrent([&] {
-		// enable alpha blending for RGBA textures
+		// enable alpha blending for RGBA textures; with the alpha channel
+		// blended with ONE the destination keeps its alpha additively, so a
+		// surface composited over transparency ends up with correct alpha
 		glEnable(GL_BLEND);
-		glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
+		GlExt::instance().blendStandard();
 	});
 }
 

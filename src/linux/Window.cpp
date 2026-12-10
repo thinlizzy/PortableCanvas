@@ -49,4 +49,8 @@ Font Window::createFont(FontParameters const & parameters) {
 	return impl->createFont(parameters);
 }
 
+Surface Window::createSurface(Dimensions dimensions) {
+	return impl->createSurface(dimensions);
+}
+
 } // namespace pc

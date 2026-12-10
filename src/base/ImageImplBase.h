@@ -16,6 +16,18 @@ public:
 	virtual Dimensions dimensions() const = 0;
 	virtual BytesPerPixel bpp() const = 0;
 	virtual unsigned int textureId() const = 0;
+
+	// true when the texture stores its content bottom-up, as an OpenGL
+	// framebuffer renders it; drawImage flips those textures so they still
+	// display upright. Uploaded images store their top row first and are
+	// drawn without the flip
+	virtual bool bottomUp() const { return false; }
+
+	// true when the texture's colour channels are already multiplied by
+	// their alpha, as they are after alpha blending composited them over
+	// transparency; drawImage blends those without scaling the source by
+	// its alpha a second time. Uploaded images carry straight alpha
+	virtual bool premultiplied() const { return false; }
 };
 
 } // namespace pc

@@ -14,10 +14,19 @@ namespace pc {
 // present step and the font-less text path
 class CanvasImpl: public Canvas {
 	std::vector<Rect> clips_;
+	bool const offscreen;
 
 	void applyClip();
+	void applyUpdate(std::optional<Rect> update);
 
 protected:
+	// construction for an offscreen target: the same clip bookkeeping, but
+	// the target's own initialization clears it, and neither the constructor
+	// nor the destructor may touch the pixels or the scissor state of
+	// whatever buffer happens to be current
+	struct Offscreen {};
+	CanvasImpl(Offscreen, std::optional<Rect> update = std::nullopt);
+
 	// the backend shows the back buffer, its context current; a destructor
 	// does not dispatch, so backends call this from their own destructor
 	virtual void swapBuffers() = 0;
@@ -40,6 +49,11 @@ public:
 
 	void pushClip(Rect rect) override;
 	void popClip() override;
+
+	// re-applies the pending clip for the currently bound target and
+	// viewport; used when a canvas built on this implementation is rebound,
+	// e.g. a surface canvas entering its framebuffer mid-paint
+	void syncClip();
 };
 
 } // namespace pc

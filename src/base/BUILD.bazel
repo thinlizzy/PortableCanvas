@@ -3,13 +3,13 @@ load("@rules_cc//cc:cc_library.bzl", "cc_library")
 package(default_visibility = ["//visibility:public"])
 
 cc_library(
-	name = "base",
-	srcs = glob([
-		"**/*.cpp",
-	]),
-	hdrs = glob([
-		"**/*.h",
-	]),
-	strip_include_prefix = "//src/base",
-	include_prefix = "portablecanvas",
+    name = "base",
+    srcs = glob([
+        "**/*.cpp",
+    ]),
+    hdrs = glob([
+        "**/*.h",
+    ]),
+    include_prefix = "portablecanvas",
+    strip_include_prefix = "//src/base",
 )

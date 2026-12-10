@@ -14,6 +14,7 @@
 namespace pc {
 
 class GlContext;
+class Surface;
 
 class WindowImpl: public WindowImplBase {
 	Display * display_;
@@ -49,6 +50,7 @@ public:
 
 	Image createImage(Dimensions dimensions, BytesPerPixel bpp, ImageBuffer bytes);
 	Font createFont(FontParameters const & parameters);
+	Surface createSurface(Dimensions dimensions);
 
 	::Window xWindow() const { return window_; }
 	int timerFileDescriptor() const { return timerFd; }

@@ -2,7 +2,9 @@
 
 A small portable library that hides the window-system API (Win32, X11) and
 OpenGL behind high-level objects for windows, their events, drawing and
-images. Windows is implemented; the Linux/X11 backend is **TBD**.
+images. The Win32 backend is exercised on every change; the Linux/X11 backend
+mirrors it but is only compiled on CI machines (agents on Windows cannot
+build it).
 
 This file is a briefing for AI agents. Keep it concise and current.
 
@@ -12,8 +14,10 @@ This file is a briefing for AI agents. Keep it concise and current.
   `Window`, `Canvas`, `Image`, plus header-only value types (`Point`,
   `Dimensions`, `Rect`, `Color`) and literals (`_x`, `_y`, `_w`, `_h`,
   `_r`, `_g`, `_b`).
-- **Platform backends** live in `src/win32/` (Win32 + fixed-function OpenGL)
-  and `src/linux/` (stub only, no sources yet).
+- **Platform backends** live in `src/win32/` and `src/linux/` (both
+  fixed-function OpenGL; GL entry points newer than GL 1.1 load through
+  `src/gl/GlExt.h`). Platform code that must stay identical goes into the
+  shared `src/gl/` library (`CanvasImpl`, `GlExt`).
 - Consumers depend on `@portable-canvas//src/base` for headers and
   `@portable-canvas//:pc` for the implementation. `//:pc` selects
   `//src/win32` or `//src/linux` by platform and has no sources of its own —
@@ -23,9 +27,10 @@ This file is a briefing for AI agents. Keep it concise and current.
 
 ```
 src/base   headers only, no deps          (include as "portablecanvas/...")
-src/win32  Application.cpp, Window(Impl), CanvasImpl, Image(Impl), GlContext, windows_error
-src/linux  BUILD.bazel only, srcs = []
-examples   SimpleExample.cpp, ImageExample.cpp (smoke tests)
+src/gl     shared GL code: CanvasImpl, GlExt (extension entry-point loader)
+src/win32  Application, Window(Impl), Win32CanvasImpl, Image(Impl), Win32SurfaceImpl, GlContext, windows_error
+src/linux  the same shape over X11/GLX, plus FontImpl (bundled DejaVu)
+examples   SimpleExample, ImageExample, WidgetSmoke, SurfaceSmoke (smoke tests)
 ```
 
 ## Object model and lifetime invariants
@@ -58,6 +63,24 @@ examples   SimpleExample.cpp, ImageExample.cpp (smoke tests)
 - **`Image` is move-constructible, not move-assignable**, and owns an
   `ImageImpl` texture handle bound to the creating window's context. `impl`
   is public because `CanvasImpl` needs the texture id.
+- **`Window::createSurface(Dimensions)` returns a `Surface` by value**
+  (`src/base/Surface.h`), a move-only handle onto a `SurfaceImpl` just like
+  `Image` and `Font` are handles onto their impls, so user code writes
+  `surface.line(...)` rather than dereferencing a pointer. A surface is an
+  offscreen RGBA texture + framebuffer that *is* a `Canvas` and exposes
+  itself as a drawable `Image` through `image()`. Every drawing operation
+  binds the framebuffer, retargets viewport/projection and restores the
+  previous state, so a surface may be painted even in the middle of a window
+  paint. The surface's texture and image belong to the window's
+  `GlContext`: destroy the surface (`image()` is a non-owning view, so there
+  is nothing else to destroy) before its window. A surface with no
+  framebuffer support in the driver throws at creation.
+- **Backends derive `SurfaceImpl` (`src/base/SurfaceImpl.h`), never
+  `Surface`**, which is the concrete facade: it forwards the `Canvas`
+  operations and `image()` to its impl. `SurfaceImpl` re-exports `Canvas`'s
+  protected `pushClip`/`popClip` publicly because a class holding a
+  `SurfaceImpl` pointer is not itself derived from those implementations,
+  and a derived class may only reach a base member through its own type.
 - **`WindowImpl` owns its `HWND` and a `std::shared_ptr<GlContext>`.** Its
   constructor creates the HWND, then the context; if context creation throws
   it calls `DestroyWindow` before rethrowing, so no HWND leaks on a failed
@@ -103,6 +126,24 @@ its own `GlContext`:
 ## Rendering details
 
 - Fixed-function GL only: `glBegin`/`glEnd`, `glOrtho`, `GL_TEXTURE_2D`.
+- **`GlExt` (`src/gl/GlExt.*`) loads every GL entry point newer than the
+  headers we compile against** (the Windows SDK ships GL 1.1 only): first
+  the core name, then the EXT suffix; wgl's 1/2/3/-1 failure codes normalize
+  to null. `GlExt::instance()` must first be called while a context is
+  current (context init resolves it for the process); wglGetProcAddress
+  returns garbage otherwise.
+- **The library's standard blend is `GlExt::blendStandard()`**:
+  `glBlendFuncSeparate(SRC_ALPHA, ONE_MINUS, ONE, ONE_MINUS)`, set at context
+  init. Compositing with the alpha channel additively makes content drawn
+  over transparency end up as **premultiplied colour + correct alpha**, which
+  is what a surface stores.
+- **`drawImage` adapts to the texture's convention** through two
+  `ImageImplBase` virtuals: `bottomUp()` (FBO-rendered textures are flipped
+  in the texcoords so they display upright — the library's blit convention
+  maps t=0 to the destination's top, matching stb's top-row-first uploads)
+  and `premultiplied()` (blended with `glBlendFunc(ONE, ONE_MINUS_SRC_ALPHA)`
+  so the alpha is not applied a second time; the standard blend is restored
+  afterwards). Surface `image()`s set both; uploaded images set neither.
 - `CanvasImpl`'s constructor clears color/depth (scissored to the update
   region when it is a partial repaint); each draw call sets color itself
   (`glColor3ub`) — there is no persistent drawing state.
@@ -186,10 +227,13 @@ Build system: **Bazel** (Bzlmod, `MODULE.bazel`). Run from the repo root.
   `@platforms//os:windows`, not `@bazel_tools//src/conditions:windows`.
   This repo has no `.bazelversion`, so the installed Bazel version decides
   whether the files load.
-- Run examples (Windows only today):
+- Run examples:
   `bazel run //examples:SimpleExample`, `bazel run //examples:ImageExample`,
   `bazel run //examples:WidgetSmoke` (widget/partial-repaint smoke test; it
-  repaints via the focused caret timer and exits by itself after ~4s)
+  repaints via the focused caret timer and exits by itself after ~4s),
+  `bazel run //examples:SurfaceSmoke` (offscreen surface: paints every
+  drawing operation onto a surface, blits it scaled three times and paints
+  the surface mid-window-paint; exits by itself after ~2s)
 - There are **no `cc_test` targets**. `//examples:*` are the smoke tests.
   Geometry/value types in `src/base` are header-only and can be unit-tested
   without a window; add tests there for logic changes, not for GL behavior.
@@ -213,18 +257,18 @@ Agent rules (carried over from the CardsServer briefing):
 - Prefer `bazel build`/`bazel test` on the narrow target rather than the whole
   repo; combine selectors in one invocation.
 
-## Linux/X11 port (TBD)
+## Linux/X11 backend
 
-- Implement `ApplicationImpl`, `WindowImpl`, `CanvasImpl`, `ImageImpl` under
-  `src/linux/`; keep `src/base` untouched and the same public API.
-- Replace `srcs = []` with `glob(["*.cpp"])` and add `hdrs`.
-- `@linux_libs//:x11` currently lists only `libX11.so`; a real backend also
-  needs GL/GLX libs and an X11 include path.
-- `.bazelrc` sets `--cxxopt=-std:c++20`, which is MSVC syntax. Linux builds
-  need a platform-aware flag (`select`able or a toolchain config), otherwise
-  GCC rejects it.
-- Until sources exist, `//:pc` links nothing on Linux and the examples fail
-  to link. That is expected, not a regression.
+- `src/linux/` implements the full backend over X11/GLX (Application,
+  WindowImpl, LinuxCanvasImpl, ImageImpl, LinuxSurfaceImpl, GlContext,
+  FontImpl with the bundled DejaVu font), mirroring `src/win32/` file for
+  file; keep the two backends in lockstep when touching shared behavior.
+- Agents working on Windows cannot compile or run the Linux backend; CI
+  builds it. Mirror changes on both platforms anyway, and say so when a
+  win32-only change needs a linux twin.
+- The Linux-side GL entry points load through the same `GlExt` class
+  (`glXGetProcAddressARB`); `src/linux/GlContext.cpp` keeps using the GLX
+  extension loader for `glXCreateContextAttribsARB` directly.
 
 ## Style and code quality
 
