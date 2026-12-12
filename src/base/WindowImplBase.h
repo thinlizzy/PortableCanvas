@@ -23,7 +23,7 @@ namespace pc {
 // focused widget that needs a timer (a caret blink, for example) keeps the
 // window timer running
 class WindowImplBase {
-	static constexpr std::size_t kNoFocus = std::size_t(-1);
+	static constexpr auto kNoFocus = std::size_t(-1);
 
 protected:
 	// wires every event to a no-op, so the dispatchers can call them blindly

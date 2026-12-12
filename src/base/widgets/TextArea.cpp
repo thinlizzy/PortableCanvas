@@ -105,7 +105,7 @@ void TextArea::paintWith(Canvas & canvas, Font const & font) const {
 	std::size_t first = parameters_.verticalScroll ? std::min(scroll_,last) : last;
 	std::size_t visible = std::min(viewLines_,contentLines_ - first);
 
-	int block = int(visible) * lineHeight;
+	auto block = int(visible) * lineHeight;
 	int top = parameters_.alignBottom ? inner.rightBottom.y - block : inner.leftTop.y;
 
 	{

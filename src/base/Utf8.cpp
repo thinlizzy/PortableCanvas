@@ -13,7 +13,7 @@ namespace {
 
 std::size_t lengthAt(std::string_view text, std::size_t index) {
 	if( index >= text.size() ) return 0;
-	unsigned char lead = static_cast<unsigned char>(text[index]);
+	auto lead = static_cast<unsigned char>(text[index]);
 	if( (lead & 0xE0) == 0xC0 ) return 2;
 	if( (lead & 0xF0) == 0xE0 ) return 3;
 	if( (lead & 0xF8) == 0xF0 ) return 4;
@@ -46,7 +46,7 @@ std::string Utf8::encode(std::uint32_t codePoint) {
 std::vector<std::uint32_t> Utf8::decode(std::string_view text) {
 	std::vector<std::uint32_t> codePoints;
 	for( std::size_t i = 0; i < text.size(); ) {
-		unsigned char lead = static_cast<unsigned char>(text[i]);
+		auto lead = static_cast<unsigned char>(text[i]);
 		std::uint32_t codePoint = lead;
 		std::size_t length = 1;
 		if( (lead & 0xE0) == 0xC0 ) {
@@ -62,7 +62,7 @@ std::vector<std::uint32_t> Utf8::decode(std::string_view text) {
 
 		if( i + length > text.size() ) break;
 		for( std::size_t part = 1; part < length; ++part ) {
-			unsigned char continuation = static_cast<unsigned char>(text[i + part]);
+			auto continuation = static_cast<unsigned char>(text[i + part]);
 			if( (continuation & 0xC0) != 0x80 ) {
 				codePoint = 0xFFFD;
 				length = part;

@@ -34,7 +34,7 @@ int main() {
 	auto started = std::chrono::steady_clock::now();
 	window.onTimer([&] {
 		auto elapsed = std::chrono::steady_clock::now() - started;
-		int seconds = int(std::chrono::duration_cast<std::chrono::seconds>(elapsed).count());
+		auto seconds = int(std::chrono::duration_cast<std::chrono::seconds>(elapsed).count());
 		if( seconds >= 2 ) {
 			application.stop();
 		}

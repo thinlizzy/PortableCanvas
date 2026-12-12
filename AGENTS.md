@@ -327,6 +327,18 @@ e.g. `Color.h`, already use spaces — leave them).
   `T const values[] = { 1, 2, 3, };`. When such a list breaks, the line-break
   rule applies (one element per line, closing delimiter on its own line) and
   the last element keeps its trailing comma.
+- Use `auto` whenever the initializer already spells out the type on the
+  right side; never repeat it in the declaration. `int x = 0;` is fine (the
+  right side names no type), but write `auto x = static_cast<int>(func());`,
+  `auto p = Point(1,2);` and `auto r = Rect{ .leftTop=p,.rightBottom=q };`,
+  not `int x = ...`, `Point p = ...` or `Rect r = ...`. This covers
+  constructor and aggregate/brace construction, casts, `new`,
+  `std::make_unique` / `std::make_shared` and any other expression that
+  names the declared type.
+  Keep the explicit type when the right side does not name it, e.g.
+  `int count = items.size();` or `HWND hWnd = CreateWindowExW(...)`. The
+  one exception C++ forces: non-static data members must name their type
+  (`std::size_t scroll_ = std::size_t(-1);`, no `auto` members).
 - Avoid raw pointers when possible; use references, values or `std::optional`
   for ownership-free state, and `observer_ptr` when an observer is needed.
 - Prefer `std::unordered_map` over `std::map` when a container only needs key
