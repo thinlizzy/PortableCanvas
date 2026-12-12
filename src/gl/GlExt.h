@@ -19,10 +19,10 @@ class GlExt {
 	bool hasFramebuffers() const;
 
 	// framebuffer object entry points, no-ops when unavailable
-	void genFramebuffers(int n,unsigned * ids) const;
-	void deleteFramebuffers(int n,unsigned const * ids) const;
-	void bindFramebuffer(unsigned target,unsigned id) const;
-	void framebufferTexture2D(unsigned target,unsigned attachment,unsigned textarget,unsigned texture,int level) const;
+	void genFramebuffers(int n, unsigned * ids) const;
+	void deleteFramebuffers(int n, unsigned const * ids) const;
+	void bindFramebuffer(unsigned target, unsigned id) const;
+	void framebufferTexture2D(unsigned target, unsigned attachment, unsigned textarget, unsigned texture, int level) const;
 	unsigned checkFramebufferStatus(unsigned target) const;
 
 	// sets the library's standard alpha blending: colour composited with the

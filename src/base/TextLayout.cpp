@@ -1,5 +1,6 @@
 #include "TextLayout.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <string>
 #include <string_view>
@@ -84,10 +85,8 @@ std::vector<std::string> wrapText(Font const & font, std::string_view text, int 
 
 	std::size_t start = 0;
 	while( start <= text.size() ) {
-		std::size_t end = text.find('\n',start);
-		if( end == std::string_view::npos ) {
-			end = text.size();
-		}
+		// npos is greater than any size, so the min clamps it to the end
+		std::size_t const end = std::min(text.find('\n',start),text.size());
 		wrapLine(lines,font,text.substr(start,end-start),maxWidth);
 		if( end == text.size() ) break;
 		start = end + 1;

@@ -63,11 +63,10 @@ void WindowImplBase::focusWidget(std::size_t index) {
 }
 
 void WindowImplBase::focusWidget(Widget & widget) {
-	for( std::size_t index = 0; index < widgets.size(); ++index ) {
-		if( widgets[index].get() == &widget ) {
-			focusWidget(index);
-			return;
-		}
+	auto it = std::find_if(widgets.begin(),widgets.end(),
+		[&widget](observer_ptr<Widget> const & w) { return w.get() == &widget; });
+	if( it != widgets.end() ) {
+		focusWidget(std::size_t(it - widgets.begin()));
 	}
 }
 
@@ -133,7 +132,7 @@ void WindowImplBase::unionRegion(std::optional<Rect> & dirty, std::optional<Rect
 void WindowImplBase::invalidateWidgets(Rect region) {
 	if( region.valid() ) {
 		invalidate(region);
-		} else {
+	} else {
 		repaint();
 	}
 }

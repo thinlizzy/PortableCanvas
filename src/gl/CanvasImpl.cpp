@@ -107,8 +107,7 @@ CanvasImpl & CanvasImpl::roundRect(Rect rect, Color color, int radius) {
 	if( width <= 0 || height <= 0 ) {
 		return *this;
 	}
-	int const maxRadius = std::min(width,height) / 2;
-	int const rad = std::max(0,std::min(radius,maxRadius));
+	int const rad = std::clamp(radius,0,std::min(width,height) / 2);
 	bool const blended = color.a < 255;
 	if( blended ) {
 		glEnable(GL_BLEND);

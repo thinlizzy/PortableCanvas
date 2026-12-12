@@ -20,6 +20,7 @@ class WindowImpl : public WindowImplBase {
 	UINT_PTR timerId = 0;
 	wchar_t pendingHighSurrogate = 0;
 
+	void releaseGl();
 	void release();
 
 public:
@@ -41,6 +42,7 @@ public:
 	Font createFont(FontParameters const & parameters);
 	Surface createSurface(Dimensions dimensions);
 };
+
 }
 
 #endif

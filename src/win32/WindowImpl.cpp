@@ -27,15 +27,15 @@ Dimensions resizeDimensions(Dimensions dims, DWORD dwStyle, DWORD dwExStyle) {
 		false,
 		dwExStyle
 	);
-	return Dimensions({rect.right-rect.left, rect.bottom-rect.top});
+	return Dimensions{ .width = rect.right - rect.left, .height = rect.bottom - rect.top };
 }
 
 static HWND create(WindowParameters parameters, WNDCLASSW const & windowClass) {
 	auto dwStyle = WS_OVERLAPPEDWINDOW | WS_VISIBLE;
-	auto windowPos = Point({CW_USEDEFAULT, CW_USEDEFAULT});
+	auto windowPos = Point{ .x = CW_USEDEFAULT, .y = CW_USEDEFAULT };
 	// TODO get window pos from parameters
-	auto newDimensions = parameters.isDefaultDimensions() 
-		? Dimensions({CW_USEDEFAULT, CW_USEDEFAULT}) 
+	auto newDimensions = parameters.isDefaultDimensions()
+		? Dimensions{ .width = CW_USEDEFAULT, .height = CW_USEDEFAULT }
 		: resizeDimensions(parameters.dimensions,dwStyle,WS_EX_APPWINDOW);
 	// get windowname from the string variant
 	wchar_t const * windowname = L"";
@@ -54,7 +54,7 @@ static HWND create(WindowParameters parameters, WNDCLASSW const & windowClass) {
 
 	HWND hWnd = CreateWindowExW(
 		WS_EX_APPWINDOW,
-		windowClass.lpszClassName, 
+		windowClass.lpszClassName,
 		windowname,
 		dwStyle,
 		windowPos.x, windowPos.y,
@@ -242,12 +242,15 @@ KeyModifiers keyModifiers() {
 }
 
 Rect wRectToRect(RECT rect) {
-	return Rect({.leftTop=Point({.x=rect.left, .y=rect.top}), .rightBottom=Point({.x=rect.right, .y=rect.bottom})});
+	return Rect{
+		.leftTop = Point{ .x = rect.left, .y = rect.top },
+		.rightBottom = Point{ .x = rect.right, .y = rect.bottom }
+	};
 }
 
 Point lParamToPoint(LPARAM lParam) {
 	POINTS p = MAKEPOINTS(lParam);
-	return Point{.x=p.x, .y=p.y};
+	return Point{ .x = p.x, .y = p.y };
 }
 
 MouseHits toMouseHits(UINT message, WPARAM wParam) {
@@ -307,7 +310,8 @@ WindowImpl::~WindowImpl() {
 	release();
 }
 
-void WindowImpl::release() {
+// releases the GL context while the window (and its device context) still exist
+void WindowImpl::releaseGl() {
 	if( timerId != 0 ) {
 		KillTimer(hwnd,timerId);
 		timerId = 0;
@@ -316,25 +320,21 @@ void WindowImpl::release() {
 		gl->invalidate();
 	}
 	gl.reset();
+}
+
+void WindowImpl::release() {
+	releaseGl();
 	if( hwnd != nullptr ) {
 		DestroyWindow(hwnd);
 		hwnd = nullptr;
 	}
 }
 
-LRESULT WindowImpl::processMessage(UINT message, WPARAM wParam, LPARAM lParam) { 
+LRESULT WindowImpl::processMessage(UINT message, WPARAM wParam, LPARAM lParam) {
 	switch( message ) {
 		// events we handle internally
 		case WM_DESTROY:
-			// release GL resources while the window (and its device context) still exist
-			if( timerId != 0 ) {
-				KillTimer(hwnd,timerId);
-				timerId = 0;
-			}
-			if( gl ) {
-				gl->invalidate();
-			}
-			gl.reset();
+			releaseGl();
 			break;
 		case WM_SIZE:
 			if( wParam != SIZE_MINIMIZED ) {
@@ -393,7 +393,8 @@ LRESULT WindowImpl::processMessage(UINT message, WPARAM wParam, LPARAM lParam) {
 			return 1;
 		case WM_MOUSEWHEEL: {
 			// the wheel reports screen coordinates and one notch per WHEEL_DELTA
-			POINT wheel{ MAKEPOINTS(lParam).x, MAKEPOINTS(lParam).y };
+			POINTS p = MAKEPOINTS(lParam);
+			auto wheel = POINT(p.x,p.y);
 			ScreenToClient(hwnd,&wheel);
 			dispatchMouseWheel(GET_WHEEL_DELTA_WPARAM(wParam) / WHEEL_DELTA,Point{ .x = wheel.x, .y = wheel.y });
 			return 1;

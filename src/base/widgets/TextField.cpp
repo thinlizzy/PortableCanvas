@@ -61,7 +61,6 @@ void TextField::fireChanged() {
 	onTextChanged(parameters_.text);
 }
 
-
 std::string const & TextField::text() const {
 	return parameters_.text;
 }
@@ -80,14 +79,9 @@ void TextField::setText(std::string text) {
 	fireChanged();
 }
 
-
 void TextField::setFocused(bool focused) {
 	focused_ = focused;
-	if( focused_ ) {
-		caretVisible_ = true;
-	} else {
-		caretVisible_ = false;
-	}
+	caretVisible_ = focused_;
 }
 
 std::optional<Rect> TextField::onTimer() {

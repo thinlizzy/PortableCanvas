@@ -65,25 +65,25 @@ bool GlExt::hasFramebuffers() const {
 		&& checkFramebufferStatus_ != nullptr;
 }
 
-void GlExt::genFramebuffers(int n,unsigned * ids) const {
+void GlExt::genFramebuffers(int n, unsigned * ids) const {
 	if( genFramebuffers_ != nullptr ) {
 		genFramebuffers_(n,ids);
 	}
 }
 
-void GlExt::deleteFramebuffers(int n,unsigned const * ids) const {
+void GlExt::deleteFramebuffers(int n, unsigned const * ids) const {
 	if( deleteFramebuffers_ != nullptr ) {
 		deleteFramebuffers_(n,ids);
 	}
 }
 
-void GlExt::bindFramebuffer(unsigned target,unsigned id) const {
+void GlExt::bindFramebuffer(unsigned target, unsigned id) const {
 	if( bindFramebuffer_ != nullptr ) {
 		bindFramebuffer_(target,id);
 	}
 }
 
-void GlExt::framebufferTexture2D(unsigned target,unsigned attachment,unsigned textarget,unsigned texture,int level) const {
+void GlExt::framebufferTexture2D(unsigned target, unsigned attachment, unsigned textarget, unsigned texture, int level) const {
 	if( framebufferTexture2D_ != nullptr ) {
 		framebufferTexture2D_(target,attachment,textarget,texture,level);
 	}

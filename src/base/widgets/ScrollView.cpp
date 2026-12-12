@@ -63,7 +63,7 @@ std::ptrdiff_t ScrollView::contentY(Point point) const {
 void ScrollView::didScroll() {}
 
 std::ptrdiff_t ScrollView::contentHeight() const {
-	return content_ > 0 ? content_ : 0;
+	return std::max<std::ptrdiff_t>(0,content_);
 }
 
 std::ptrdiff_t ScrollView::scrollOffset() const {

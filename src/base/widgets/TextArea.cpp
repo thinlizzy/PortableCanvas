@@ -108,14 +108,14 @@ void TextArea::paintWith(Canvas & canvas, Font const & font) const {
 	int block = int(visible) * lineHeight;
 	int top = parameters_.alignBottom ? inner.rightBottom.y - block : inner.leftTop.y;
 
-		{
-			auto clip = canvas.clip(inner);
-			for( std::size_t i = 0; i < visible; ++i ) {
-				auto && [text,color] = display[first + i];
-				canvas.textOut(Point{.x = inner.leftTop.x,.y = top + metrics.ascent + int(i) * lineHeight},
-					text,font,color);
-			}
+	{
+		auto clip = canvas.clip(inner);
+		for( std::size_t i = 0; i < visible; ++i ) {
+			auto && [text,color] = display[first + i];
+			canvas.textOut(Point{.x = inner.leftTop.x,.y = top + metrics.ascent + int(i) * lineHeight},
+				text,font,color);
 		}
+	}
 
 	if( parameters_.verticalScroll ) {
 		bar_.paint(canvas,barState());
