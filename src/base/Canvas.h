@@ -41,6 +41,11 @@ public:
 
 	virtual Canvas & fillRect(Rect rect, Color color) = 0;
 
+	// fills the rect with its corners cut by quarter circles of the given
+	// radius; a radius of half the shorter side rounds it into a stadium, and
+	// one of that side's half into an ellipse
+	virtual Canvas & roundRect(Rect rect, Color color, int radius) = 0;
+
 	virtual Canvas & drawImage(Point p, Image const & image) = 0;
 
 	virtual Canvas & drawImage(Rect rect, Image const & image) = 0;

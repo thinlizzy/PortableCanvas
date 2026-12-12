@@ -150,6 +150,11 @@ Canvas & LinuxSurfaceImpl::fillRect(Rect rect, Color color) {
 	return *this;
 }
 
+Canvas & LinuxSurfaceImpl::roundRect(Rect rect, Color color, int radius) {
+	paint([&] { drawing.roundRect(rect,color,radius); });
+	return *this;
+}
+
 Canvas & LinuxSurfaceImpl::drawImage(Point p, Image const & image) {
 	paint([&] { drawing.drawImage(p,image); });
 	return *this;

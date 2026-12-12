@@ -149,6 +149,11 @@ Canvas & Win32SurfaceImpl::fillRect(Rect rect, Color color) {
 	return *this;
 }
 
+Canvas & Win32SurfaceImpl::roundRect(Rect rect, Color color, int radius) {
+	paint([&] { drawing.roundRect(rect,color,radius); });
+	return *this;
+}
+
 Canvas & Win32SurfaceImpl::drawImage(Point p, Image const & image) {
 	paint([&] { drawing.drawImage(p,image); });
 	return *this;

@@ -42,6 +42,7 @@ public:
 	CanvasImpl & line(Point p1, Point p2, Color color) override;
 	CanvasImpl & rectangle(Rect rect, Color color) override;
 	CanvasImpl & fillRect(Rect rect, Color color) override;
+	CanvasImpl & roundRect(Rect rect, Color color, int radius) override;
 	CanvasImpl & drawImage(Point p, Image const & image) override;
 	CanvasImpl & drawImage(Rect rect, Image const & image) override;
 	CanvasImpl & drawImage(Point p, int scale, Image const & image) override;

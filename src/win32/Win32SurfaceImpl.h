@@ -70,6 +70,7 @@ public:
 	Canvas & line(Point p1, Point p2, Color color) override;
 	Canvas & rectangle(Rect rect, Color color) override;
 	Canvas & fillRect(Rect rect, Color color) override;
+	Canvas & roundRect(Rect rect, Color color, int radius) override;
 	Canvas & drawImage(Point p, Image const & image) override;
 	Canvas & drawImage(Rect rect, Image const & image) override;
 	Canvas & drawImage(Point p, int scale, Image const & image) override;

@@ -2,6 +2,7 @@
 #include "GlExt.h"
 #include "OpenGL.h"
 #include <algorithm>
+#include <cmath>
 #include <optional>
 
 namespace pc {
@@ -94,6 +95,73 @@ CanvasImpl & CanvasImpl::fillRect(Rect rect, Color color) {
 	glVertex2i(rect.rightBottom.x,rect.rightBottom.y);
 	glVertex2i(rect.leftTop.x,rect.rightBottom.y);
 	glEnd();
+	if( blended ) {
+		glDisable(GL_BLEND);
+	}
+	return *this;
+}
+
+CanvasImpl & CanvasImpl::roundRect(Rect rect, Color color, int radius) {
+	int width = rect.rightBottom.x - rect.leftTop.x;
+	int height = rect.rightBottom.y - rect.leftTop.y;
+	if( width <= 0 || height <= 0 ) {
+		return *this;
+	}
+	int const maxRadius = std::min(width,height) / 2;
+	int const rad = std::max(0,std::min(radius,maxRadius));
+	bool const blended = color.a < 255;
+	if( blended ) {
+		glEnable(GL_BLEND);
+		GlExt::instance().blendStandard();
+	}
+	glColor4ub(color.r,color.g,color.b,color.a);
+	// the full-height middle band, the two side stubs between the corners
+	// and the four corner fans cover the rect without overlapping areas, so
+	// a translucent fill blends once
+	glBegin(GL_QUADS);
+	glVertex2i(rect.leftTop.x + rad,rect.leftTop.y);
+	glVertex2i(rect.rightBottom.x - rad,rect.leftTop.y);
+	glVertex2i(rect.rightBottom.x - rad,rect.rightBottom.y);
+	glVertex2i(rect.leftTop.x + rad,rect.rightBottom.y);
+	glVertex2i(rect.leftTop.x,rect.leftTop.y + rad);
+	glVertex2i(rect.leftTop.x + rad,rect.leftTop.y + rad);
+	glVertex2i(rect.leftTop.x + rad,rect.rightBottom.y - rad);
+	glVertex2i(rect.leftTop.x,rect.rightBottom.y - rad);
+	glVertex2i(rect.rightBottom.x - rad,rect.leftTop.y + rad);
+	glVertex2i(rect.rightBottom.x,rect.leftTop.y + rad);
+	glVertex2i(rect.rightBottom.x,rect.rightBottom.y - rad);
+	glVertex2i(rect.rightBottom.x - rad,rect.rightBottom.y - rad);
+	glEnd();
+	// the corners turn clockwise from the upper left, the y axis pointing
+	// down: each fan is the quarter between its two tangent edges
+	struct Corner {
+		Point center;
+		double startQuarter;
+	};
+	Corner const corners[] = {
+		{ Point{ .x = rect.leftTop.x + rad,.y = rect.leftTop.y + rad },2.0 },
+		{ Point{ .x = rect.rightBottom.x - rad,.y = rect.leftTop.y + rad },3.0 },
+		{ Point{ .x = rect.rightBottom.x - rad,.y = rect.rightBottom.y - rad },0.0 },
+		{ Point{ .x = rect.leftTop.x + rad,.y = rect.rightBottom.y - rad },1.0 },
+	};
+	// each corner fan is a quarter arc of kSteps samples around its center,
+	// the arc's apex the fan's first vertex; with rad == 0 the quads above
+	// already cover the whole rect and the fans degenerate to single points
+	constexpr double kPi = 3.14159265358979323846;
+	constexpr int kSteps = 16;
+	if( rad != 0 ) {
+		for( auto const & corner : corners ) {
+			glBegin(GL_TRIANGLE_FAN);
+			glVertex2i(corner.center.x,corner.center.y);
+			for( int step = 0; step <= kSteps; ++step ) {
+				double const angle = (corner.startQuarter + double(step) / kSteps) * kPi / 2;
+				glVertex2i(
+					corner.center.x + int(std::cos(angle) * rad + 0.5),
+					corner.center.y + int(std::sin(angle) * rad + 0.5));
+			}
+			glEnd();
+		}
+	}
 	if( blended ) {
 		glDisable(GL_BLEND);
 	}

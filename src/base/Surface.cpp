@@ -35,6 +35,11 @@ Canvas & Surface::fillRect(Rect rect, Color color) {
 	return *this;
 }
 
+Canvas & Surface::roundRect(Rect rect, Color color, int radius) {
+	impl->roundRect(rect,color,radius);
+	return *this;
+}
+
 Canvas & Surface::drawImage(Point p, Image const & image) {
 	impl->drawImage(p,image);
 	return *this;
