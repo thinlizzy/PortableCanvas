@@ -15,6 +15,9 @@ int main() {
 	Application application;
 	auto & window = application.createWindow(WindowParameters{ .dimensions = 400_w + 300_h, .name = "SURFACE SMOKE" });
 
+	if( ! window.canCreateSurface() ) {
+		return 1;
+	}
 	Surface surface = window.createSurface(64_w + 90_h);
 	surface.fillRect(Rect::open(0_x + 0_y,64_w + 90_h),240_r + 240_g + 235_b);
 	surface.rectangle(Rect::open(1_x + 1_y,63_w + 89_h),16_r + 48_b);

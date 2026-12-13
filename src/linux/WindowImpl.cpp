@@ -10,6 +10,7 @@
 #include "src/base/Rect.h"
 #include "src/base/Surface.h"
 #include "src/base/Utf8.h"
+#include "src/gl/GlExt.h"
 #include "src/gl/OpenGL.h"
 
 #include <X11/XKBlib.h>
@@ -460,6 +461,16 @@ Image WindowImpl::createImage(Dimensions dimensions, BytesPerPixel bpp, ImageBuf
 Font WindowImpl::createFont(FontParameters const & parameters) {
 	if( ! gl ) throw std::runtime_error("window has no OpenGL context");
 	return Font(std::make_unique<FontImpl>(gl,parameters));
+}
+
+bool WindowImpl::canCreateSurface() const {
+	if( ! gl ) return false;
+	try {
+		// the entry-point cache resolves against the window's own context
+		return gl->withCurrent([] { return GlExt::instance().hasFramebuffers(); });
+	} catch(...) {
+		return false;
+	}
 }
 
 Surface WindowImpl::createSurface(Dimensions dimensions) {

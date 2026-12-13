@@ -38,6 +38,7 @@ public:
 	void startTimer(int milliseconds) override;
 	void stopTimer() override;
 
+	bool canCreateSurface() const;
 	Image createImage(Dimensions dimensions, BytesPerPixel bpp, ImageBuffer bytes);
 	Font createFont(FontParameters const & parameters);
 	Surface createSurface(Dimensions dimensions);

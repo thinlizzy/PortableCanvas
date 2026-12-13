@@ -74,7 +74,10 @@ examples   SimpleExample, ImageExample, WidgetSmoke, SurfaceSmoke (smoke tests)
   paint. The surface's texture and image belong to the window's
   `GlContext`: destroy the surface (`image()` is a non-owning view, so there
   is nothing else to destroy) before its window. A surface with no
-  framebuffer support in the driver throws at creation.
+  framebuffer support in the driver throws at creation;
+  `Window::canCreateSurface()` answers that capability without throwing, so
+  callers that paint repeatedly can check once instead of catching the
+  throw per call.
 - **Backends derive `SurfaceImpl` (`src/base/SurfaceImpl.h`), never
   `Surface`**, which is the concrete facade: it forwards the `Canvas`
   operations and `image()` to its impl. `SurfaceImpl` re-exports `Canvas`'s

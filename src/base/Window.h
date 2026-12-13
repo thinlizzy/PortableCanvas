@@ -61,9 +61,14 @@ public:
 	Image createImage(Dimensions dimensions, BytesPerPixel bpp, ImageBuffer bytes);
 	Font createFont(FontParameters const & parameters);
 
+	// true when this window's OpenGL driver supports the framebuffer objects
+	// createSurface needs, so callers can check the capability once instead
+	// of catching createSurface's throw on every call; never throws
+	bool canCreateSurface() const;
+
 	// an offscreen RGBA canvas cleared to transparent, whose image() can be
 	// drawn by this window's canvases; throws when the driver has no
-	// framebuffer support
+	// framebuffer support, which canCreateSurface() answers without throwing
 	Surface createSurface(Dimensions dimensions);
 };
 

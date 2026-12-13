@@ -49,6 +49,10 @@ Font Window::createFont(FontParameters const & parameters) {
 	return impl->createFont(parameters);
 }
 
+bool Window::canCreateSurface() const {
+	return impl->canCreateSurface();
+}
+
 Surface Window::createSurface(Dimensions dimensions) {
 	return impl->createSurface(dimensions);
 }
