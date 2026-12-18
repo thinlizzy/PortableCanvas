@@ -50,6 +50,8 @@ public:
 
 	void pushClip(Rect rect) override;
 	void popClip() override;
+	void pushTransform(Point pivot, double degrees) override;
+	void popTransform() override;
 
 	// re-applies the pending clip for the currently bound target and
 	// viewport; used when a canvas built on this implementation is rebound,

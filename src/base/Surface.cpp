@@ -62,5 +62,7 @@ Canvas & Surface::drawImage(Point p, float scale, Image const & image) {
 
 void Surface::pushClip(Rect rect) { impl->pushClip(rect); }
 void Surface::popClip() { impl->popClip(); }
+void Surface::pushTransform(Point pivot, double degrees) { impl->pushTransform(pivot,degrees); }
+void Surface::popTransform() { impl->popTransform(); }
 
 } // namespace pc

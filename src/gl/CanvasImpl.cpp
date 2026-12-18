@@ -235,6 +235,17 @@ void CanvasImpl::popClip() {
 	applyClip();
 }
 
+void CanvasImpl::pushTransform(Point pivot, double degrees) {
+	glPushMatrix();
+	glTranslatef(pivot.x,pivot.y,0.0f);
+	glRotatef(float(degrees),0.0f,0.0f,1.0f);
+	glTranslatef(-pivot.x,-pivot.y,0.0f);
+}
+
+void CanvasImpl::popTransform() {
+	glPopMatrix();
+}
+
 void CanvasImpl::applyClip() {
 	if( clips_.empty() ) {
 		glDisable(GL_SCISSOR_TEST);

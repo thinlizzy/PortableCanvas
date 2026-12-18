@@ -78,6 +78,8 @@ public:
 	Canvas & drawImage(Point p, float scale, Image const & image) override;
 	void pushClip(Rect rect) override;
 	void popClip() override;
+	void pushTransform(Point pivot, double degrees) override;
+	void popTransform() override;
 };
 
 } // namespace pc

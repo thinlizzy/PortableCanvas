@@ -3,8 +3,8 @@
 
 #include <cstddef>
 #include <functional>
+#include <memory>
 #include <optional>
-#include "portablecanvas/Canvas.h"
 #include "portablecanvas/Color.h"
 #include "portablecanvas/Point.h"
 #include "portablecanvas/Rect.h"
@@ -16,8 +16,11 @@ struct ScrollBarParameters {
 	Color thumbColor;
 	Color trackColor;
 	int width = 8;
-	// a track click moves the view by this many viewport heights
+	// a track click moves the view by this many viewport lengths
 	float pageStep = 0.9f;
+	// the bar runs along x instead of y: the track's x extent is the scroll
+	// length and the drag moves along x
+	bool horizontal = false;
 };
 
 // the scrolling widget's view handed to every scrollbar call: the track
@@ -29,25 +32,24 @@ struct ScrollBarState {
 	std::ptrdiff_t offset;
 };
 
-// a vertical scrollbar owning no viewport: the scrolling widget builds a
+class Canvas;
+class ScrollBarImpl;
+
+// a scrollbar owning no viewport: the scrolling widget builds a
 // ScrollBarState whenever it paints or handles an event, and every scroll
-// request arrives as a delta in that state's units; the bar keeps only the
-// thumb drag across calls
+// request arrives as a delta in that state's units. The orientation chosen
+// by ScrollBarParameters::horizontal picks the implementation that runs all
+// the calls, so no method checks the orientation at runtime
 class ScrollBar {
-	ScrollBarParameters parameters_;
-	bool dragging_ = false;
-	// the y the last drag move started from
-	int dragY_ = 0;
-
-	std::ptrdiff_t maxOffset(ScrollBarState const & state) const;
-	bool visible(ScrollBarState const & state) const;
-	Rect thumb(ScrollBarState const & state) const;
-
 public:
 	explicit ScrollBar(ScrollBarParameters parameters);
+	~ScrollBar();
+	ScrollBar(ScrollBar const &) = delete;
+	ScrollBar & operator=(ScrollBar const &) = delete;
 
 	// called with the requested scroll delta; defaults to a no-op stub, so
-	// callers may invoke it without checking
+	// callers may invoke it without checking; the implementation invokes it
+	// by reference, so it is declared before the implementation is built
 	std::function<void(std::ptrdiff_t)> onScroll = [](std::ptrdiff_t) {};
 
 	bool hitTest(Point point, ScrollBarState const & state) const;
@@ -58,6 +60,9 @@ public:
 	std::optional<Rect> onMouseDown(MouseHits mouse, Point point, ScrollBarState const & state);
 	std::optional<Rect> onMouseMove(MouseHits mouse, Point point, ScrollBarState const & state);
 	std::optional<Rect> onMouseUp(MouseHits mouse, Point point);
+
+private:
+	std::unique_ptr<ScrollBarImpl> impl_;
 };
 
 }

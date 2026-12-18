@@ -45,6 +45,19 @@ void TextArea::appendLine(std::string text, std::optional<Color> color) {
 	}
 }
 
+std::string TextArea::lastLineText() const {
+	return lines_.empty() ? std::string() : lines_.back().text;
+}
+
+std::optional<Color> TextArea::lastLineColor() const {
+	return lines_.empty() ? std::nullopt : lines_.back().color;
+}
+
+void TextArea::setLastLine(std::string text, std::optional<Color> color) {
+	if( lines_.empty() ) return;
+	lines_.back() = {std::move(text),color};
+}
+
 void TextArea::setLines(std::vector<std::string> lines) {
 	lines_.clear();
 	for( auto && text : lines ) {

@@ -5,6 +5,7 @@
 #include "Color.h"
 #include "Font.h"
 #include "Image.h"
+#include "ObserverPtr.h"
 #include "Point.h"
 #include "Rect.h"
 
@@ -23,8 +24,30 @@ public:
 
 	private:
 		friend class Canvas;
-		explicit Clip(Canvas & canvas): canvas(&canvas) {}
-		Canvas * canvas;
+		explicit Clip(Canvas & canvas);
+		observer_ptr<Canvas> canvas;
+	};
+
+	// scoped guard whose only job is calling popTransform() when it dies: it
+	// carries no transformation of its own, whatever the creating call pushed
+	// onto the canvas is unwound here. A rotation around a pivot (rotate())
+	// is just one example; any transformation the canvas or its OpenGL
+	// context incurs is guarded the same way. Draw operations issued while
+	// it lives receive the transformation, but a text glyph keeps its shape
+	// (the backend rasterizes glyphs as axis-aligned bitmaps), only its
+	// position turns, and clips stay in the untransformed coordinates
+	class Transform {
+	public:
+		Transform(Transform && other) noexcept;
+		~Transform();
+		Transform(Transform const &) = delete;
+		Transform & operator=(Transform && other) noexcept;
+		Transform & operator=(Transform const &) = delete;
+
+	private:
+		friend class Canvas;
+		explicit Transform(Canvas & canvas);
+		observer_ptr<Canvas> canvas;
 	};
 
 	virtual ~Canvas() = 0;
@@ -54,14 +77,19 @@ public:
 
 	virtual Canvas & drawImage(Point p, float scale, Image const & image) = 0;
 
-	Clip clip(Rect rect) {
-		pushClip(rect);
-		return Clip(*this);
-	}
+	Clip clip(Rect rect);
+
+	// rotates the draws issued until the returned Transform dies by the
+	// given degrees around the pivot, clockwise on screen
+	Transform rotate(Point pivot, double degrees);
 
 protected:
 	virtual void pushClip(Rect rect) = 0;
 	virtual void popClip() = 0;
+	// TODO: implement more pushTransform() overloads for different kinds
+	// of transforms, like zooming, etc.
+	virtual void pushTransform(Point pivot, double degrees) = 0;
+	virtual void popTransform() = 0;
 };
 
 }

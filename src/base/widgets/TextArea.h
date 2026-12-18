@@ -66,6 +66,11 @@ public:
 
 	// a line color overrides the default one when present
 	void appendLine(std::string text, std::optional<Color> color = std::nullopt);
+	// the last line's text and color, and a rewrite of its text and color;
+	// the rewrites do nothing when the box is empty
+	std::string lastLineText() const;
+	std::optional<Color> lastLineColor() const;
+	void setLastLine(std::string text, std::optional<Color> color);
 	void setLines(std::vector<std::string> lines);
 	void clear();
 	std::size_t lineCount() const { return lines_.size(); }

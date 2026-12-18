@@ -182,4 +182,12 @@ void Win32SurfaceImpl::popClip() {
 	paint([&] { drawing.popClip(); });
 }
 
+void Win32SurfaceImpl::pushTransform(Point pivot, double degrees) {
+	paint([&] { drawing.pushTransform(pivot,degrees); });
+}
+
+void Win32SurfaceImpl::popTransform() {
+	paint([&] { drawing.popTransform(); });
+}
+
 }

@@ -183,4 +183,12 @@ void LinuxSurfaceImpl::popClip() {
 	paint([&] { drawing.popClip(); });
 }
 
+void LinuxSurfaceImpl::pushTransform(Point pivot, double degrees) {
+	paint([&] { drawing.pushTransform(pivot,degrees); });
+}
+
+void LinuxSurfaceImpl::popTransform() {
+	paint([&] { drawing.popTransform(); });
+}
+
 }

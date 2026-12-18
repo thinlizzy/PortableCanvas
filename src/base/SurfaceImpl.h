@@ -11,10 +11,13 @@ namespace pc {
 // through the shared GL canvas code
 class SurfaceImpl: public Canvas {
 public:
-	// the clip stack is protected in Canvas, and a derived class reaches it
-	// only through its own type, so the Surface facade opens it publicly here
+	// the clip stack and the transform stack are protected in Canvas, and a
+	// derived class reaches them only through its own type, so the Surface
+	// facade opens them publicly here
 	using Canvas::pushClip;
 	using Canvas::popClip;
+	using Canvas::pushTransform;
+	using Canvas::popTransform;
 
 	// the surface's own texture; the implementation owns it and the reference
 	// stays valid as long as the implementation does. It must not be sampled

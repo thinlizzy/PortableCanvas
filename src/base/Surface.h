@@ -42,6 +42,8 @@ public:
 protected:
 	void pushClip(Rect rect) override;
 	void popClip() override;
+	void pushTransform(Point pivot, double degrees) override;
+	void popTransform() override;
 };
 
 }
